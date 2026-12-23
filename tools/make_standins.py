@@ -116,7 +116,7 @@ def zhiguli():
             q = v[t]; pos, nor, uv = q['p']*.0001, q['n']/127, q['uv']*.0001
             y, ny = pos[:, 1], abs(nor[:, 1].mean())
             if (q['role'] == 12).all() and y.min() > .84 and y.max() < 1.36 and ny < .8 and abs(pos[:, 2]).max() < 1.75:
-                c = uv.mean(0); d.polygon([tuple((c+(k-c)*.93)*511) for k in uv], fill=(14, 19, 24))
+                c = uv.mean(0); d.polygon([tuple((c+(k-c)*1.04)*511) for k in uv], fill=(14, 19, 24))
         im.save(p, **({'quality': 92} if p.suffix == '.jpg' else {'optimize': True}))
 
 # ---- Mustang stand-in: same file layout as the real export (see src/car.js) ----
