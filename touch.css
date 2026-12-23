@@ -1,0 +1,153 @@
+#touchHint,#touchGuide,body:not(.mobile) #touch,.mobile #keyGuide,.mobile #help{display:none}
+.mobile{
+  --left:max(3vw,env(safe-area-inset-left));
+  --right:max(3vw,env(safe-area-inset-right));
+  --top:max(10px,env(safe-area-inset-top));
+  --bottom:max(14px,4.5vh,env(safe-area-inset-bottom));
+  --gap:clamp(6px,2.1vmin,13px);
+  --unit:clamp(56px,17vmin,90px);
+  --aux:clamp(44px,12vmin,58px);
+  --height:calc(var(--unit) * 1.24);
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  overscroll-behavior:none;
+}
+.mobile #brand,.mobile #menu,.mobile #run{left:var(--left)}
+.mobile #brand{top:calc(var(--top) + 9px)}
+.mobile #top{top:var(--top);right:var(--right);gap:6px}
+.mobile #top button{
+  width:44px;height:44px;border-radius:50%;
+  background:rgba(var(--lg-surface-rgb),var(--lg-alpha));
+  border:var(--lg-btn-border);border-color:var(--lg-rim-soft);
+  -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  box-shadow:0 6px 18px rgba(0,0,0,0.42),inset 0 1px 0 var(--lg-bevel-top);
+}
+.mobile #top button:hover{border-color:var(--lg-rim-strong)}
+.mobile #top svg{width:21px}
+.mobile #fps{font-size:13px;margin-right:3px;font-weight:900}
+.mobile #best{right:var(--right);bottom:var(--bottom);font-size:10px;font-weight:900}
+.mobile #play,.mobile #weather,.mobile #carBtn,.mobile #aboutBtn{
+  width:clamp(216px,31vw,292px);min-height:46px;font-size:13px;font-weight:900;border-radius:var(--lg-radius-btn);
+}
+.mobile #play{margin-top:2.4vh}
+.mobile #name,.mobile #kicker{font-size:11px;font-weight:800}
+.mobile #creatorLine{font-size:10px;font-weight:800}
+.mobile #touchHint{
+  display:flex;align-items:center;gap:7px;margin-top:10px;
+  color:var(--lg-text);font:900 12px Race,"Segoe UI",sans-serif;letter-spacing:.12em;
+  animation:floatHint 3.6s ease-in-out infinite;
+}
+.mobile #touchHint svg{width:19px;fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round}
+.mobile #run{top:calc(var(--top) + 3px)}
+.mobile #place{font-size:11px;letter-spacing:.08em;font-weight:900}
+.mobile #score{font-size:32px;font-weight:900}
+.mobile #stats{font-size:10px;letter-spacing:.04em;font-weight:800}
+.mobile #readout{width:clamp(108px,18vw,172px);bottom:var(--bottom);left:50%;transform:translateX(-50%);right:auto}
+.mobile #speed{font-size:clamp(38px,11vmin,62px)}
+.mobile #notice{top:calc(var(--top) + 33px);font-size:clamp(16px,4vmin,26px);white-space:nowrap}
+.mobile #radar{top:calc(var(--top) + 5px);font-size:11px;letter-spacing:.04em;white-space:nowrap}
+.mobile #action{
+  bottom:var(--bottom);min-height:48px;font:900 16px Race,"Segoe UI",sans-serif;
+  letter-spacing:.06em;border-radius:var(--lg-radius-btn);padding:0 20px;
+}
+.mobile #action.guide{
+  min-height:36px;pointer-events:none;font-size:13px;padding:0 14px;
+  border:1.25px solid var(--lg-rim);background:rgba(var(--lg-surface-rgb),0.72);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+.mobile [data-mode="drive"] #action{bottom:calc(var(--bottom) + 86px)}
+
+/* ===== Touch Pedals & Steering (Liquid Glass) ===== */
+#touch{left:var(--left);right:var(--right);bottom:var(--bottom);display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#touch .turn,#touch .pedals{display:grid;grid-template-columns:repeat(2,var(--unit));gap:var(--gap);align-items:end}
+#touch button{
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  height:var(--height);border-radius:calc(var(--unit)*.28);
+  gap:2px;font:900 clamp(12px,3vmin,17px) Race,"Segoe UI",sans-serif;letter-spacing:.06em;color:var(--lg-text-strong);
+  border:1.25px solid var(--lg-rim);
+  background:var(--lg-btn-bg);
+  -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  box-shadow:inset 0 1.5px 2px var(--lg-bevel-top),0 8px 24px rgba(0,0,0,0.44);
+  -webkit-appearance:none;appearance:none;touch-action:none;
+  transition:background .14s var(--lg-ease),transform .14s var(--lg-ease),border-color .14s ease,box-shadow .14s ease;
+}
+#touch button>*{pointer-events:none}
+#touch svg{width:47%;fill:none;stroke:currentColor;stroke-width:3.8;stroke-linecap:square;stroke-linejoin:miter}
+#touch .turn svg{width:60%}
+#touch .aux{height:var(--aux);border-radius:100px}
+#touch .boost{border-color:rgba(var(--accent-rgb),0.55);color:var(--accent-2);font-size:clamp(14px,3.6vmin,19px);grid-column:2}
+#touch .gas{
+  border-color:rgba(var(--accent-rgb),0.65);color:#fff;
+  background:linear-gradient(155deg,rgba(var(--accent-rgb),0.32),rgba(var(--lg-surface-rgb),0.84));
+}
+#touch .brake{height:calc(var(--height) * .88);border-color:var(--lg-rim-soft);color:var(--lg-text)}
+#touch button.pressed{
+  background:linear-gradient(155deg,#ffffff,var(--accent));
+  color:var(--accent-ink);transform:scale(.94) translateY(1px);
+  border-color:#fff;box-shadow:0 4px 16px rgba(var(--accent-rgb),0.5),inset 0 1px 0 rgba(255,255,255,0.85);
+}
+#touch .brake.pressed{background:linear-gradient(155deg,rgba(255,120,120,0.9),rgba(140,36,42,0.92));color:#fff}
+#touch #leaveCar{padding:0 18px;height:48px;border-radius:var(--lg-radius-btn);font-size:14px;font-weight:900}
+
+[data-mode="seat"] #touch>div,#ui:not([data-mode="seat"]) #leaveCar,
+[data-mode="walk"] #touch [data-key="Space"],[data-mode="walk"] #touch .in-car,
+[data-mode="drive"] #touch .on-foot{display:none}
+
+.mobile #panel,.mobile #aboutModal{
+  width:min(92vw,440px);max-height:calc(100% - var(--top) - var(--bottom));
+  padding:16px 18px;top:calc((100% + var(--top) - var(--bottom)) / 2);
+  border-radius:1.55rem;overscroll-behavior:contain;
+}
+.mobile #panel *:not(input),.mobile #aboutModal *:not(input){touch-action:pan-y}
+.mobile #panel label{font-size:14px;font-weight:800;min-height:42px;margin:4px 0}
+.mobile #panel select,.mobile #panel input,.mobile .lg-select-trigger{font-size:15px;min-height:40px}
+.mobile #touchGuide{display:block;font-size:13.5px;font-weight:700;line-height:1.5;margin:12px 0}
+.mobile #panel button,.mobile #aboutModal button{min-height:44px;font-size:14px;font-weight:900}
+.mobile #panel #close,.mobile #aboutModal #aboutClose{min-width:44px;font-size:28px}
+.mobile .preset-grid{grid-template-columns:repeat(2,1fr)}
+
+@keyframes floatHint{0%,100%{transform:translateY(0);opacity:.88}50%{transform:translateY(-3px);opacity:1}}
+
+@media(orientation:landscape) and (max-height:440px){
+  .mobile #menu{top:51%;transform:translateY(-45%)}
+  .mobile h1{font-size:14vh;margin:1.8vh 0 2vh -.16em}
+  .mobile #play{margin-top:2vh}
+  .mobile #touchHint,.mobile #kicker,.mobile #quickThemes{display:none}
+  .mobile #readout{width:112px}
+  .mobile #speed{font-size:36px}
+  .mobile [data-mode="drive"] #action{bottom:calc(var(--bottom) + 68px)}
+}
+@media(orientation:landscape) and (max-width:720px){
+  .mobile #stats{max-width:150px;line-height:1.5}
+  .mobile #notice{top:65px}
+  .mobile #radar{top:48px;font-size:10px}
+}
+@media(orientation:portrait){
+  .mobile{--unit:min(19.5vw,88px);--gap:min(2vw,10px);--height:min(22vw,100px)}
+  .mobile #readout{top:calc(var(--top) + 50px);right:var(--right);bottom:auto;left:auto;transform:none;width:min(32vw,138px)}
+  .mobile #speed{font-size:36px}
+  .mobile #run{max-width:calc(100vw - 202px)}
+  .mobile #stats{max-width:150px;line-height:1.5}
+  .mobile #place{letter-spacing:0;font-size:10px}
+  .mobile #notice{top:calc(var(--top) + 156px)}
+  .mobile #radar{top:calc(var(--top) + 133px)}
+  .mobile #action,.mobile [data-mode="drive"] #action{bottom:calc(var(--bottom) + var(--height) + var(--gap) + var(--aux) + 12px)}
+  .mobile [data-mode="seat"] #action{bottom:var(--bottom);left:auto;right:var(--right);transform:none}
+  .mobile #top{gap:4px}
+  .mobile #top button{width:42px;height:42px}
+  .mobile #brand,.mobile #menu{left:6vw}
+  .mobile #ui.home{background:linear-gradient(180deg,rgba(7,10,16,.72),transparent 31%,transparent 59%,rgba(9,11,17,.92) 90%)}
+  .mobile #menu{top:calc(var(--top) + 60px);bottom:calc(var(--bottom) + 34px);transform:none;display:flex;flex-direction:column;align-items:flex-start}
+  .mobile #menu h1{font-size:min(16vw,9vh);margin:1.8vh 0 1.8vh -.13em}
+  .mobile #play{margin-top:auto}
+  .mobile #play,.mobile #weather,.mobile #carBtn,.mobile #aboutBtn{width:clamp(220px,64vw,290px)}
+  .mobile #touchHint{position:absolute;bottom:-30px}
+}
+@media(orientation:portrait) and (max-width:365px){
+  .mobile #place{display:none}
+  .mobile #run{top:calc(var(--top) + 4px);max-width:140px}
+  .mobile #touchHint{font-size:10px}
+  .mobile #best{font-size:9px}
+}

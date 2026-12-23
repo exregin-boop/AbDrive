@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en" data-theme="gold" data-btn="liquid">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="description" content="AbDrive — 3D expressway driving game created by Anbss (Anas).">
+<link rel="author" href="CREDITS.txt">
+<title>AbDrive — Anbss (Anas)</title>
+<script type="importmap">{"imports":{"three":"./vendor/package/build/three.module.js"}}</script>
+<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="touch.css?v=3">
+<link rel="license" href="assets/traffic/CREDITS.txt">
+</head>
+<body>
+<canvas id="game"></canvas>
+<main id="ui" hidden>
+  <div id="brand">
+    <svg viewBox="0 0 86 34"><path d="M1 32 19 2H33L15 32ZM22 32 40 2H54L36 32ZM43 32 61 2H75L57 32Z"/></svg>
+    <span>ANBSS</span>
+  </div>
+
+  <section id="menu">
+    <div id="kicker"><i></i> <span data-i18n="kicker">AKARI EXPRESSWAY &nbsp; / &nbsp; E1</span></div>
+    <h1>Ab<em>Drive</em><svg viewBox="0 0 92 64"><path d="M0 63 26 1H42L16 63Z M25 63 51 1H67L41 63Z M50 63 76 1H92L66 63Z"/></svg></h1>
+    <div id="name">FORD MUSTANG GT-R</div>
+    <div id="creatorLine"><span data-i18n="creatorLabel">Creator</span>: <b>Anbss (Anas)</b></div>
+
+    <button id="play" class="lg-sheen" type="button"><span class="btn-text" data-i18n="play">ENTER PARKING</span> <span>→</span></button>
+    <button id="weather" class="lg-sheen" type="button"><span>☾</span> <b data-i18n="weather_night">Midnight</b> <span>›</span></button>
+    <button id="carBtn" class="lg-sheen" type="button"><span>🚗</span> <b id="carBtnName">Ford Mustang GT-R</b> <em class="car-badge" data-i18n="carSoon">1 / +SOON</em></button>
+    <button id="aboutBtn" class="lg-sheen" type="button" data-i18n="aboutBtn">ABOUT GAME</button>
+
+    <div id="quickThemes" aria-label="Quick color themes">
+      <button type="button" class="theme-dot" data-theme-pick="obsidian" style="background:linear-gradient(135deg,#111216 50%,#9aa1ad 50%)" title="Black &amp; Gray"></button>
+      <button type="button" class="theme-dot" data-theme-pick="glacier" style="background:linear-gradient(135deg,#1380c9 50%,#ffffff 50%)" title="Blue &amp; White"></button>
+      <button type="button" class="theme-dot" data-theme-pick="gold" style="background:linear-gradient(135deg,#1b1712 50%,#ffb441 50%)" title="Midnight Gold"></button>
+      <button type="button" class="theme-dot" data-theme-pick="crimson" style="background:linear-gradient(135deg,#1e0d10 50%,#ff4d5a 50%)" title="Crimson Carbon"></button>
+      <button type="button" class="theme-dot" data-theme-pick="emerald" style="background:linear-gradient(135deg,#0c221b 50%,#38e5a6 50%)" title="Emerald Frost"></button>
+      <button type="button" class="theme-dot" data-theme-pick="violet" style="background:linear-gradient(135deg,#18102b 50%,#a78bfa 50%)" title="Violet Pulse"></button>
+    </div>
+
+    <div id="touchHint"><svg viewBox="0 0 24 24"><path d="M6 12V8a5 5 0 1 1 10 0M10 14V8a1.5 1.5 0 0 1 3 0v4l5 1q2 .5 1 4l-1 4h-8l-5-6q-1-2 1-2l4 3"/></svg><span data-i18n="touchControls">TOUCH CONTROLS</span></div>
+  </section>
+
+  <div id="top">
+    <span id="fps"></span>
+    <button id="changeCam" class="lg-sheen" type="button" aria-label="Change camera" hidden><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
+    <button id="sound" class="lg-sheen" type="button" title="Audio · M" aria-label="Audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg></button>
+    <button id="full" class="lg-sheen" type="button" title="Fullscreen · F11" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+    <button id="options" class="lg-sheen" type="button" title="Settings · Esc" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M3 5h4m4 0h10M3 12h10m4 0h4M3 19h6m4 0h8"/><circle cx="9" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="19" r="2"/></svg></button>
+  </div>
+
+  <div id="help">
+    <span><kbd>WASD</kbd> Move</span>
+    <span><kbd>F</kbd> Enter car</span>
+    <span><kbd>E</kbd> Start engine</span>
+    <span><kbd>ESC</kbd> Options</span>
+  </div>
+  <div id="best"><span data-i18n="best">PERSONAL BEST</span> &nbsp; <strong>0</strong></div>
+
+  <div id="hud" hidden>
+    <div id="run">
+      <div id="place"></div>
+      <b id="score">0</b><i id="multi"></i>
+      <div id="stats"></div>
+    </div>
+    <div id="notice"></div>
+    <div id="radar"></div>
+    <div id="readout">
+      <div id="speed"></div>
+      <div id="rpm"><div></div></div>
+      <div id="n2"><span>N₂O</span><div id="bar"><div></div></div></div>
+    </div>
+  </div>
+
+  <button id="action" class="lg-sheen" type="button" hidden></button>
+
+  <div id="touch" hidden role="group" aria-label="Touch controls">
+    <div class="turn">
+      <button data-key="KeyA" type="button" aria-label="Move left"><svg viewBox="0 0 32 32"><path d="M20 6 10 16l10 10"/></svg></button>
+      <button data-key="KeyD" type="button" aria-label="Move right"><svg viewBox="0 0 32 32"><path d="m12 6 10 10-10 10"/></svg></button>
+    </div>
+    <div class="pedals">
+      <button data-key="Space" type="button" aria-label="Handbrake" class="aux" data-i18n="drift">DRIFT</button>
+      <button data-key="ShiftLeft" type="button" class="aux boost"><span class="on-foot" data-i18n="run">RUN</span><span class="in-car" data-i18n="sport">SPORT</span></button>
+      <button data-key="KeyS" type="button" class="brake"><svg viewBox="0 0 32 32"><path d="m6 12 10 9 10-9"/></svg><span class="on-foot" data-i18n="back">BACK</span><span class="in-car" data-i18n="brake">BRAKE</span></button>
+      <button data-key="KeyW" type="button" class="gas"><svg viewBox="0 0 32 32"><path d="m6 16 10-9 10 9M6 25l10-9 10 9"/></svg><span class="on-foot" data-i18n="walk">WALK</span><span class="in-car" data-i18n="gas">GAS</span></button>
+    </div>
+    <button id="leaveCar" type="button" data-i18n="leaveCar">GET OUT</button>
+  </div>
+
+  <!-- Settings Panel -->
+  <section id="panel" hidden aria-modal="true" role="dialog">
+    <div class="modal-head">
+      <h2 data-i18n="settingsTitle">SETTINGS</h2>
+      <button id="close" type="button" aria-label="Close">×</button>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-title" data-i18n="groupGeneral">General &amp; Garage</div>
+      <label><span data-i18n="langLabel">Language</span><select id="lang"><option value="en">English</option><option value="ru">Русский</option><option value="tg">Тоҷикӣ</option></select></label>
+      <label><span data-i18n="vehicleLabel">Car</span><select id="vehicle"><option value="mustang">Ford Mustang GT-R</option></select></label>
+      <label><span data-i18n="weatherLabel">Weather</span><select id="preset"></select></label>
+      <label><span data-i18n="graphicsLabel">Graphics</span><select id="quality"><option value="Auto">Adaptive · Max reflections</option><option value="Ultra">Ultra</option><option value="High">High</option><option value="Eco">Performance</option></select></label>
+      <label><span data-i18n="cameraLabel">Camera</span><select id="camera"><option value="0">Chase</option><option value="1">Wide</option><option value="2">Hood</option><option value="3">Far</option></select></label>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-title" data-i18n="groupStyle">Liquid Glass Style &amp; Colors</div>
+      <label><span data-i18n="themeLabel">Color theme</span><select id="themePreset"><option value="obsidian">Black &amp; Gray</option><option value="glacier">Blue &amp; White</option><option value="gold">Midnight Gold</option><option value="crimson">Crimson Carbon</option><option value="emerald">Emerald Frost</option><option value="violet">Violet Pulse</option></select></label>
+      <div class="preset-grid" id="themeChips">
+        <button type="button" class="preset-chip" data-theme-pick="obsidian"><i class="preset-swatch" style="background:linear-gradient(135deg,#111216 50%,#9aa1ad 50%)"></i><span data-i18n="theme_obsidian">Black &amp; Gray</span></button>
+        <button type="button" class="preset-chip" data-theme-pick="glacier"><i class="preset-swatch" style="background:linear-gradient(135deg,#1380c9 50%,#ffffff 50%)"></i><span data-i18n="theme_glacier">Blue &amp; White</span></button>
+        <button type="button" class="preset-chip" data-theme-pick="gold"><i class="preset-swatch" style="background:linear-gradient(135deg,#1b1712 50%,#ffb441 50%)"></i><span data-i18n="theme_gold">Gold Night</span></button>
+        <button type="button" class="preset-chip" data-theme-pick="crimson"><i class="preset-swatch" style="background:linear-gradient(135deg,#1e0d10 50%,#ff4d5a 50%)"></i><span data-i18n="theme_crimson">Crimson</span></button>
+        <button type="button" class="preset-chip" data-theme-pick="emerald"><i class="preset-swatch" style="background:linear-gradient(135deg,#0c221b 50%,#38e5a6 50%)"></i><span data-i18n="theme_emerald">Emerald</span></button>
+        <button type="button" class="preset-chip" data-theme-pick="violet"><i class="preset-swatch" style="background:linear-gradient(135deg,#18102b 50%,#a78bfa 50%)"></i><span data-i18n="theme_violet">Violet</span></button>
+      </div>
+      <label><span data-i18n="btnStyleLabel">Button style</span><select id="btnStyle"><option value="liquid">Liquid Glass</option><option value="solid">Frosted Solid</option><option value="outline">Neon Outline</option><option value="pill">Pill Capsule</option></select></label>
+      <label><span data-i18n="accentLabel">Custom accent</span><div class="color-row"><input type="color" id="customAccent" value="#ffb441" aria-label="Accent color"></div></label>
+      <label><span data-i18n="glassOpacityLabel">Glass opacity</span><input type="range" id="glassAlpha" min="0.28" max="0.90" step="0.02" value="0.56"></label>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-title" data-i18n="groupGameplay">Gameplay &amp; Audio</div>
+      <label><span data-i18n="trafficLabel">Traffic</span><input type="range" id="density" min="0" max="1" step=".01"></label>
+      <label><span data-i18n="blurLabel">Motion blur</span><input type="range" id="blur" min="0" max="1" step=".01"></label>
+      <label><span data-i18n="shakeLabel">Camera shake</span><input type="range" id="shake" min="0" max="1" step=".01"></label>
+      <label><span data-i18n="exposureLabel">Brightness</span><input type="range" id="exposure" min=".6" max="1.8" step=".02"></label>
+      <label><span data-i18n="volumeLabel">Sound</span><input type="range" id="volume" min="0" max="1" step=".01"></label>
+    </div>
+
+    <p id="keyGuide"></p>
+    <p id="touchGuide"></p>
+    <div class="modal-actions">
+      <button id="resume" class="lg-sheen" type="button" data-i18n="resume">BACK</button>
+      <button id="restart" class="lg-sheen" type="button" data-i18n="restart">RESTART</button>
+    </div>
+  </section>
+
+  <!-- About Modal -->
+  <section id="aboutModal" hidden aria-modal="true" role="dialog">
+    <div class="modal-head">
+      <h2 data-i18n="aboutTitle">ABOUT GAME</h2>
+      <button id="aboutClose" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="about-card">
+      <div class="about-creator"><span data-i18n="creatorLabel">Creator</span><b>Anbss (Anas)</b></div>
+      <p id="aboutDesc"></p>
+      <ul id="aboutFeatures"></ul>
+    </div>
+    <div class="about-actions"><button id="aboutOk" class="lg-sheen" type="button" data-i18n="resume">BACK</button></div>
+  </section>
+</main>
+
+<div id="load"><b>Ab<em>Drive</em></b><i></i><span id="loadText">PREPARING EXPRESSWAY</span></div>
+
+<script>
+// Single source of truth for EN / RU / TG translations
+window.ABDRIVE_I18N = {
+  en: {
+    kicker: "AKARI EXPRESSWAY  /  E1",
+    play: "ENTER PARKING",
+    aboutBtn: "ABOUT GAME",
+    touchControls: "TOUCH CONTROLS",
+    carSoon: "1 / +SOON",
+    carSoonToast: "More cars from traffic are coming soon!",
+    best: "PERSONAL BEST",
+    drift: "DRIFT", run: "RUN", sport: "SPORT", back: "BACK", brake: "BRAKE", walk: "WALK", gas: "GAS", leaveCar: "GET OUT",
+    settingsTitle: "SETTINGS",
+    groupGeneral: "General & Garage",
+    groupStyle: "Liquid Glass Style & Colors",
+    groupGameplay: "Gameplay & Audio",
+    langLabel: "Language",
+    vehicleLabel: "Car",
+    weatherLabel: "Weather",
+    graphicsLabel: "Graphics",
+    cameraLabel: "Camera",
+    themeLabel: "Color theme",
+    btnStyleLabel: "Button style",
+    accentLabel: "Custom accent",
+    glassOpacityLabel: "Glass opacity",
+    trafficLabel: "Traffic",
+    blurLabel: "Motion blur",
+    shakeLabel: "Camera shake",
+    exposureLabel: "Brightness",
+    volumeLabel: "Sound",
+    resume: "BACK",
+    resumeGame: "RESUME",
+    restart: "RESTART",
+    resetSettings: "RESET SETTINGS",
+    loadText: "PREPARING EXPRESSWAY",
+    aboutTitle: "ABOUT GAME",
+    creatorLabel: "Creator",
+    aboutDesc: "AbDrive is a 3D arcade driving game where you chase traffic cars along the Akari Expressway, weave through lanes, drift, and customize your Liquid Glass interface.",
+    aboutFeatures: [
+      "Liquid Glass UI with customizable colors & button styles",
+      "Full English, Russian & Tajik translations",
+      "Button & touch controls with Drift and N₂O boost",
+      "Dynamic weather, cameras, and upcoming multi-car garage"
+    ],
+    keyGuide: "<b>WASD / Arrows</b> Drive &nbsp; <b>Space</b> Drift &nbsp; <b>Shift</b> Nitrous<br><b>C</b> Camera &nbsp; <b>B</b> Look back &nbsp; <b>L</b> Lights &nbsp; <b>H</b> Hide HUD<br><b>Mouse drag</b> Look around &nbsp; <b>R</b> Restart &nbsp; <b>F11</b> Fullscreen",
+    touchGuide: "Drag the view to look around. Hold <b>WALK</b> to reach the car, then tap <b>ENTER CAR</b> and <b>START ENGINE</b>. Hold <b>GAS</b> to merge. Hold <b>SPORT</b> for N₂O boost or <b>DRIFT</b> while turning to slide.",
+    helpHome: "<span><kbd>WASD</kbd> Move</span><span><kbd>F</kbd> Enter car</span><span><kbd>E</kbd> Start engine</span><span><kbd>ESC</kbd> Options</span>",
+    helpWalk: "<span><kbd>WASD</kbd> Walk</span><span><kbd>Shift</kbd> Run</span><span>Drag to look</span>",
+    helpSeat: "<span><kbd>F</kbd> Get out</span><span><kbd>C</kbd> Camera</span>",
+    helpDrive: "<span><kbd>Space</kbd> Drift</span><span><kbd>Shift</kbd> N₂O</span><span><kbd>C</kbd> Camera</span><span><kbd>B</kbd> Rear</span>",
+    cueEnter: "ENTER CAR",
+    cueWalk: "WALK TO THE CAR",
+    cueHoldWalk: "HOLD WALK",
+    cueStart: "START ENGINE",
+    cueAccel: "ACCELERATE TO MERGE",
+    cueMerge: "MERGING / HOLD THROTTLE",
+    cueMergeMobile: "HOLD GAS TO MERGE",
+    westParking: "West parking",
+    msgContact: "CONTACT",
+    msgOvertake: "OVERTAKE",
+    msgTakedown: "TAKEDOWN",
+    msgDrift: "DRIFT",
+    msgSpeedTrap: "SPEED TRAP",
+    unitKmh: "KM/H",
+    unitKm: "KM",
+    unitM: "M",
+    statTakedowns: "TAKEDOWNS",
+    statTraps: "TRAPS",
+    fpsLabel: "FPS",
+    ariaCam: "Change camera",
+    ariaAudio: "Audio",
+    ariaFull: "Fullscreen",
+    ariaSettings: "Settings",
+    ariaClose: "Close",
+    weather_night: "Midnight",
+    weather_midday: "Midday",
+    weather_storm: "Storm",
+    weather_overcast: "Overcast",
+    weather_dusk: "Dusk",
+    weather_dawn: "Dawn",
+    weather_sunset: "Sunset",
+    weather_rain: "Rain",
+    weather_auto: "Dynamic",
+    quality_Auto: "Adaptive · Max reflections",
+    quality_Ultra: "Ultra",
+    quality_High: "High",
+    quality_Eco: "Performance",
+    cam_0: "Chase",
+    cam_1: "Wide",
+    cam_2: "Hood",
+    cam_3: "Far",
+    theme_obsidian: "Black & Gray",
+    theme_glacier: "Blue & White",
+    theme_gold: "Gold Night",
+    theme_crimson: "Crimson",
+    theme_emerald: "Emerald",
+    theme_violet: "Violet",
+    btn_liquid: "Liquid Glass",
+    btn_solid: "Frosted Solid",
+    btn_outline: "Neon Outline",
+    btn_pill: "Pill Capsule",
+    errorText: "Could not start. Check WebGL 2 and your connection.",
+    retry: "RETRY",
+    districts: {
+      "West Garden": "West Garden", "Akari Central": "Akari Central", "East Docks": "East Docks",
+      "Cedar Heights": "Cedar Heights", "Moon Gate": "Moon Gate", "Kita Loop": "Kita Loop",
+      "Maple Hill": "Maple Hill", "Minato Plaza": "Minato Plaza", "Breakwater": "Breakwater",
+      "South Crossing": "South Crossing", "Ogawa Park": "Ogawa Park", "Cosmo District": "Cosmo District",
+      "Shinmachi": "Shinmachi", "South Garden": "South Garden", "Skyway": "Skyway", "West Approach": "West Approach"
+    }
+  },
+  ru: {
+    kicker: "ТРАССА АКАРИ  /  E1",
+    play: "ВОЙТИ НА ПАРКОВКУ",
+    aboutBtn: "ПРО ИГРУ",
+    touchControls: "СЕНСОРНОЕ УПРАВЛЕНИЕ",
+    carSoon: "1 / +СКОРО",
+    carSoonToast: "Скоро добавим машины из трафика!",
+    best: "РЕКОРД",
+    drift: "ДРИФТ", run: "БЕГ", sport: "СПОРТ", back: "НАЗАД", brake: "ТОРМОЗ", walk: "ШАГ", gas: "ГАЗ", leaveCar: "ВЫЙТИ",
+    settingsTitle: "НАСТРОЙКИ",
+    groupGeneral: "Общие и гараж",
+    groupStyle: "Стиль Liquid Glass и цвета",
+    groupGameplay: "Игра и звук",
+    langLabel: "Язык",
+    vehicleLabel: "Машина",
+    weatherLabel: "Погода",
+    graphicsLabel: "Графика",
+    cameraLabel: "Камера",
+    themeLabel: "Цветовая тема",
+    btnStyleLabel: "Стиль кнопок",
+    accentLabel: "Свой акцент",
+    glassOpacityLabel: "Плотность стекла",
+    trafficLabel: "Трафик",
+    blurLabel: "Размытие",
+    shakeLabel: "Тряска камеры",
+    exposureLabel: "Яркость",
+    volumeLabel: "Звук",
+    resume: "НАЗАД",
+    resumeGame: "ПРОДОЛЖИТЬ",
+    restart: "РЕСТАРТ",
+    resetSettings: "СБРОС НАСТРОЕК",
+    loadText: "ЗАГРУЗКА ТРАССЫ",
+    aboutTitle: "ПРО ИГРУ",
+    creatorLabel: "Создатель",
+    aboutDesc: "AbDrive — аркадная 3D-игра про вождение: догоняй машины на трассе Акари, перестраивайся, уходи в дрифт и настраивай интерфейс в стиле Liquid Glass.",
+    aboutFeatures: [
+      "Стиль Liquid Glass с настройкой цветов и формы кнопок",
+      "Полный перевод: Русский, Таджикский и Английский",
+      "Кнопочное и сенсорное управление, дрифт и буст N₂O",
+      "Динамическая погода, камеры и будущий выбор машин"
+    ],
+    keyGuide: "<b>WASD / Стрелки</b> Езда &nbsp; <b>Space</b> Дрифт &nbsp; <b>Shift</b> Нитро<br><b>C</b> Камера &nbsp; <b>B</b> Назад &nbsp; <b>L</b> Фары &nbsp; <b>H</b> Скрыть HUD<br><b>Мышь</b> Обзор &nbsp; <b>R</b> Рестарт &nbsp; <b>F11</b> Полный экран",
+    touchGuide: "Свайпай экран для обзора. Удерживай <b>ШАГ</b> до машины, затем нажми <b>СЕСТЬ В АВТО</b> и <b>ЗАВЕСТИ</b>. Держи <b>ГАЗ</b> для разгона, <b>СПОРТ</b> для N₂O и <b>ДРИФТ</b> в поворотах.",
+    helpHome: "<span><kbd>WASD</kbd> Движение</span><span><kbd>F</kbd> В авто</span><span><kbd>E</kbd> Мотор</span><span><kbd>ESC</kbd> Меню</span>",
+    helpWalk: "<span><kbd>WASD</kbd> Шаг</span><span><kbd>Shift</kbd> Бег</span><span>Мышь — обзор</span>",
+    helpSeat: "<span><kbd>F</kbd> Выйти</span><span><kbd>C</kbd> Камера</span>",
+    helpDrive: "<span><kbd>Space</kbd> Дрифт</span><span><kbd>Shift</kbd> N₂O</span><span><kbd>C</kbd> Камера</span><span><kbd>B</kbd> Назад</span>",
+    cueEnter: "СЕСТЬ В АВТО",
+    cueWalk: "ИДИ К МАШИНЕ",
+    cueHoldWalk: "УДЕРЖИВАЙ ШАГ",
+    cueStart: "ЗАВЕСТИ МОТОР",
+    cueAccel: "НАЖМИ ГАЗ ДЛЯ ВЫЕЗДА",
+    cueMerge: "ВЫЕЗД / ДЕРЖИ ГАЗ",
+    cueMergeMobile: "ДЕРЖИ ГАЗ ДЛЯ ВЫЕЗДА",
+    westParking: "Западная парковка",
+    msgContact: "УДАР",
+    msgOvertake: "ОБГОН",
+    msgTakedown: "ТАРАН",
+    msgDrift: "ДРИФТ",
+    msgSpeedTrap: "РАДАР",
+    unitKmh: "КМ/Ч",
+    unitKm: "КМ",
+    unitM: "М",
+    statTakedowns: "ТАРАНЫ",
+    statTraps: "РАДАРЫ",
+    fpsLabel: "FPS",
+    ariaCam: "Сменить камеру",
+    ariaAudio: "Звук",
+    ariaFull: "Полный экран",
+    ariaSettings: "Настройки",
+    ariaClose: "Закрыть",
+    weather_night: "Полночь",
+    weather_midday: "Полдень",
+    weather_storm: "Шторм",
+    weather_overcast: "Пасмурно",
+    weather_dusk: "Сумерки",
+    weather_dawn: "Рассвет",
+    weather_sunset: "Закат",
+    weather_rain: "Дождь",
+    weather_auto: "Динамика",
+    quality_Auto: "Авто · Макс. отражения",
+    quality_Ultra: "Ультра",
+    quality_High: "Высокое",
+    quality_Eco: "Производительность",
+    cam_0: "За авто",
+    cam_1: "Широкая",
+    cam_2: "Капот",
+    cam_3: "Дальняя",
+    theme_obsidian: "Чёрная и серая",
+    theme_glacier: "Голубая и белая",
+    theme_gold: "Золотая ночь",
+    theme_crimson: "Карбон и красная",
+    theme_emerald: "Изумрудный лёд",
+    theme_violet: "Фиолетовая",
+    btn_liquid: "Liquid Glass",
+    btn_solid: "Матовая плотная",
+    btn_outline: "Неон контур",
+    btn_pill: "Капсула (Pill)",
+    errorText: "Не удалось запустить игру. Проверьте WebGL 2 и соединение.",
+    retry: "ПОВТОРИТЬ",
+    districts: {
+      "West Garden": "Западный сад", "Akari Central": "Центр Акари", "East Docks": "Восточные доки",
+      "Cedar Heights": "Кедровые высоты", "Moon Gate": "Лунные ворота", "Kita Loop": "Кольцо Кита",
+      "Maple Hill": "Кленовый холм", "Minato Plaza": "Площадь Минато", "Breakwater": "Волнорез",
+      "South Crossing": "Южный мост", "Ogawa Park": "Парк Огава", "Cosmo District": "Космо-район",
+      "Shinmachi": "Синмати", "South Garden": "Южный сад", "Skyway": "Эстакада", "West Approach": "Западный въезд"
+    }
+  },
+  tg: {
+    kicker: "ШОҲРОҲИ АКАРИ  /  E1",
+    play: "ДАРОМАД БА ТАВАҚҚУФГОҲ",
+    aboutBtn: "ДАР БОРАИ БОЗӢ",
+    touchControls: "ИДОРАИ ЛАМСӢ",
+    carSoon: "1 / +БА ЗУДӢ",
+    carSoonToast: "Ба зудӣ мошинҳои трафикро илова мекунем!",
+    best: "РЕКОРДИ ШАХСӢ",
+    drift: "ДРИФТ", run: "ДАВИДАН", sport: "СПОРТ", back: "ҚАФО", brake: "ТОРМОЗ", walk: "ҚАДАМ", gas: "ГАЗ", leaveCar: "БАРОМАДАН",
+    settingsTitle: "ТАНЗИМОТ",
+    groupGeneral: "Умумӣ ва гараж",
+    groupStyle: "Услуби Liquid Glass ва рангҳо",
+    groupGameplay: "Бозӣ ва овоз",
+    langLabel: "Забон",
+    vehicleLabel: "Мошин",
+    weatherLabel: "Ҳаво",
+    graphicsLabel: "Графика",
+    cameraLabel: "Камера",
+    themeLabel: "Ранги мавзӯъ",
+    btnStyleLabel: "Шакли тугмаҳо",
+    accentLabel: "Ранги интихобӣ",
+    glassOpacityLabel: "Зичии шиша",
+    trafficLabel: "Трафик",
+    blurLabel: "Хирашавӣ",
+    shakeLabel: "Ларзиши камера",
+    exposureLabel: "Равшанӣ",
+    volumeLabel: "Овоз",
+    resume: "БОЗГАШТ",
+    resumeGame: "ДАВОМ ДОДАН",
+    restart: "АЗ НАВ",
+    resetSettings: "ТОЗА КАРДАНИ ТАНЗИМОТ",
+    loadText: "ОМОДАСОЗИИ РОҲ",
+    aboutTitle: "ДАР БОРАИ БОЗӢ",
+    creatorLabel: "Созанда",
+    aboutDesc: "AbDrive — бозии 3D-аркадии мошинҳо: дигар мошинҳоро дар шоҳроҳи Акари бигир, хати роҳро иваз кун, дрифт зан ва интерфейси Liquid Glass-ро мувофиқи табъат танзим кун.",
+    aboutFeatures: [
+      "Услуби Liquid Glass бо интихоби рангҳо ва тугмаҳо",
+      "Тарҷумаи пурра: Тоҷикӣ, Русӣ ва Англисӣ",
+      "Идора бо тугма ва ламс, дрифт ва суръатдиҳии N₂O",
+      "Тағйири ҳаво, камераҳо ва интихоби мошинҳо ба зудӣ"
+    ],
+    keyGuide: "<b>WASD / Тирчаҳо</b> Ронандагӣ &nbsp; <b>Space</b> Дрифт &nbsp; <b>Shift</b> Нитро<br><b>C</b> Камера &nbsp; <b>B</b> Қафо &nbsp; <b>L</b> Чароғҳо &nbsp; <b>H</b> Пинҳон кардани HUD<br><b>Муш</b> Нигоҳ &nbsp; <b>R</b> Аз нав &nbsp; <b>F11</b> Экрани пурра",
+    touchGuide: "Экранро кашед то атрофро бинед. <b>ҚАДАМ</b>-ро то мошин нигоҳ доред, сипас <b>БА МОШИН ДАРОЕД</b> ва моторро гиронед. <b>ГАЗ</b> барои суръат, <b>СПОРТ</b> барои N₂O ва <b>ДРИФТ</b> барои лағжиш.",
+    helpHome: "<span><kbd>WASD</kbd> Ҳаракат</span><span><kbd>F</kbd> Ба мошин</span><span><kbd>E</kbd> Мотор</span><span><kbd>ESC</kbd> Танзимот</span>",
+    helpWalk: "<span><kbd>WASD</kbd> Қадам</span><span><kbd>Shift</kbd> Давидан</span><span>Муш — нигоҳ</span>",
+    helpSeat: "<span><kbd>F</kbd> Баромадан</span><span><kbd>C</kbd> Камера</span>",
+    helpDrive: "<span><kbd>Space</kbd> Дрифт</span><span><kbd>Shift</kbd> N₂O</span><span><kbd>C</kbd> Камера</span><span><kbd>B</kbd> Қафо</span>",
+    cueEnter: "БА МОШИН ДАРОЕД",
+    cueWalk: "ТО МОШИН РАВЕД",
+    cueHoldWalk: "ҚАДАМРО НИГОҲ ДОРЕД",
+    cueStart: "МОТОРРО ГИРОНЕД",
+    cueAccel: "БАРОИ БАРОМАДАН ГАЗ ДИҲЕД",
+    cueMerge: "БАРОМАД / ГАЗРО НИГОҲ ДОРЕД",
+    cueMergeMobile: "ГАЗРО НИГОҲ ДОРЕД",
+    westParking: "Таваққуфгоҳи ғарбӣ",
+    msgContact: "ЗАРБА",
+    msgOvertake: "ГУЗАШТАН",
+    msgTakedown: "ШИКАСТ",
+    msgDrift: "ДРИФТ",
+    msgSpeedTrap: "РАДАР",
+    unitKmh: "КМ/С",
+    unitKm: "КМ",
+    unitM: "М",
+    statTakedowns: "ЗАРБАҲО",
+    statTraps: "РАДАРҲО",
+    fpsLabel: "FPS",
+    ariaCam: "Иваз кардани камера",
+    ariaAudio: "Овоз",
+    ariaFull: "Экрани пурра",
+    ariaSettings: "Танзимот",
+    ariaClose: "Пӯшидан",
+    weather_night: "Нисфи шаб",
+    weather_midday: "Нисфи рӯз",
+    weather_storm: "Тӯфон",
+    weather_overcast: "Абрнок",
+    weather_dusk: "Шомгоҳ",
+    weather_dawn: "Субҳдам",
+    weather_sunset: "Ғуруб",
+    weather_rain: "Борон",
+    weather_auto: "Динамикӣ",
+    quality_Auto: "Авто · Инъикоси баланд",
+    quality_Ultra: "Ултра",
+    quality_High: "Баланд",
+    quality_Eco: "Суръатнок",
+    cam_0: "Аз қафо",
+    cam_1: "Васеъ",
+    cam_2: "Капот",
+    cam_3: "Дур",
+    theme_obsidian: "Сиёҳ бо хокистарӣ",
+    theme_glacier: "Кабуд бо сафед",
+    theme_gold: "Шаби тиллоӣ",
+    theme_crimson: "Карбон ва сурх",
+    theme_emerald: "Зумурради яхӣ",
+    theme_violet: "Бунафшӣ",
+    btn_liquid: "Liquid Glass",
+    btn_solid: "Сахти хира",
+    btn_outline: "Ҳошияи неонӣ",
+    btn_pill: "Капсула (Pill)",
+    errorText: "Бозӣ оғоз нашуд. WebGL 2 ва пайвасти интернетро санҷед.",
+    retry: "АЗ НАВ",
+    districts: {
+      "West Garden": "Боғи ғарбӣ", "Akari Central": "Маркази Акари", "East Docks": "Бандари шарқӣ",
+      "Cedar Heights": "Баландкӯҳи Сарв", "Moon Gate": "Дарвозаи Моҳ", "Kita Loop": "Ҳалқаи Кита",
+      "Maple Hill": "Теппаи Чинор", "Minato Plaza": "Майдони Минато", "Breakwater": "Мавҷшикан",
+      "South Crossing": "Пули ҷанубӣ", "Ogawa Park": "Боғи Огава", "Cosmo District": "Маҳаллаи Космо",
+      "Shinmachi": "Шинмати", "South Garden": "Боғи ҷанубӣ", "Skyway": "Роҳи осмонӣ", "West Approach": "Даромадгоҳи ғарбӣ"
+    }
+  }
+};
+</script>
+<script type="module" src="./src/game.js?v=3"></script>
+</body>
+</html>
