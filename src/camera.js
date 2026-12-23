@@ -117,7 +117,7 @@ export function createCameraMount(cam){
     const framing=close?clamp(speed/100):ratio
     lens=smooth(lens,baseFov+4.3*p.boost+view.boost*(close?framing:ratio*ratio),2.5)
     if(hood){
-      cam.position.set(p.x+.66*Math.sin(heading),1.28,-.66*Math.cos(heading))
+      cam.position.set(p.x+.66*Math.sin(heading),Math.max(1.28,(p.size?.h??1.38)*.9+.03),-.66*Math.cos(heading))
       cam.rotation.set(-.093-.5*tilt,-heading-orbit,0,'YXZ')
       clearance=0
     }else{
@@ -176,9 +176,9 @@ export function createCameraMount(cam){
       const [x,y,z,heading,tilt]=p.eye
       cam.position.set(x,y,z);cam.rotation.set(tilt,heading,0,"YXZ");cam.fov=65;lastMode=-1
     }else if(home){
-      const mobile=cam.aspect<1.22,a=body-(mobile?.40:.66),z=mobile?6.6+1.85*narrow():6.7
-      cam.position.set(p.x-z*Math.sin(a),mobile?1.73:1.52,z*Math.cos(a))
-      cam.rotation.set(mobile?-.134:-.096,-a+(mobile?.012+.032*narrow():.274),0,'YXZ')
+      const mobile=cam.aspect<1.22,show=p.showroom||0,a=body-(mobile?.40:.66)+orbit,z=(mobile?6.6+1.85*narrow():6.7)+show*(mobile?1.5:.5)
+      cam.position.set(p.x-z*Math.sin(a),(mobile?1.73:1.52)+show*.12,z*Math.cos(a))
+      cam.rotation.set((mobile?-.134:-.096)+show*(cam.aspect<1?.035:-.045),-a+(mobile?.012+.032*narrow():.274)*(1-show)+show*(mobile?0:.105),0,'YXZ')
       cam.fov=mobile?56:38
       lastMode=-1
     }else track(p,dt,settings,rear,orbit,cars,alpha,body)

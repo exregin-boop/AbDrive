@@ -1,0 +1,269 @@
+/* ===== Garage, money, achievements, dial and the light theme ===== */
+#wallet,#garage,#achModal,#toast{position:absolute}
+#garage button,#achModal{pointer-events:auto}
+#garageStrip{pointer-events:auto}
+
+/* Shared panel surface, the same recipe as the settings window */
+#garageInfo,#wallet,.car-card,#garageBack,#garagePrev,#garageNext,#achBtn{
+  background:rgba(var(--lg-surface-rgb),calc(var(--lg-alpha) + .12));
+  border:var(--lg-btn-border);border-color:var(--lg-rim-soft);
+  box-shadow:0 8px 24px rgba(0,0,0,.3),inset 0 1px 0 var(--lg-bevel-top);
+  color:var(--lg-text);
+}
+
+/* Menu */
+#menuPair{display:flex;gap:.58rem;width:24.5rem;margin-top:.58rem}
+#menuPair button{flex:1;width:auto;min-width:0;margin:0;min-height:3.25rem;padding:0 .9rem;letter-spacing:.06em;font-size:.86rem}
+#achBtn{display:flex;align-items:center;justify-content:center;gap:.6rem;position:relative;overflow:hidden;border-radius:var(--lg-radius-btn);font-weight:900}
+#achBtn em{font-style:normal;font-size:.78rem;color:var(--accent)}
+#achBtn:hover{border-color:var(--lg-rim-strong);transform:translateY(-2px)}
+#wallet{top:4.2vh;right:calc(3.2vw + 11.6rem);height:3.2rem;display:flex;align-items:center;gap:.6rem;padding:0 1.1rem 0 .55rem;border-radius:99px;font:900 1.2rem Race,"Segoe UI",sans-serif;letter-spacing:.03em}
+#wallet i{display:grid;place-items:center;width:2.1rem;height:2.1rem;border-radius:50%;font-style:normal;background:var(--accent);color:var(--accent-ink)}
+#wallet b,#speedNow,#garageStats b,#earned{font-variant-numeric:tabular-nums}
+
+/* Garage */
+#garage{inset:0;animation:fadeIn .35s var(--lg-ease)}
+#ui.garage{background:linear-gradient(90deg,rgba(6,8,12,.62),transparent 44%),linear-gradient(0deg,rgba(8,9,13,.86),transparent 38%)}
+#garage svg{width:1.5rem;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#garageBack{position:absolute;left:3.3vw;top:4.2vh;display:flex;align-items:center;gap:.7rem;height:3.2rem;padding:0 1.4rem 0 .8rem;border-radius:var(--lg-radius-btn);font:italic 900 1.5rem Race,"Segoe UI",sans-serif}
+#garageInfo{position:absolute;left:3.3vw;top:14vh;width:26rem;padding:1.3rem 1.5rem;border-radius:var(--lg-radius-panel);
+  -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-saturate));backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-saturate))}
+#garageHead small{color:var(--accent);font-size:.9rem;font-weight:900}
+#garageHead h2{margin:.15rem 0 1rem;font:italic 900 2.1rem/1.02 Race,"Segoe UI",sans-serif;color:var(--lg-text-strong)}
+.stat{display:grid;grid-template-columns:1fr auto;gap:.32rem .8rem;margin-bottom:.72rem;font-size:.95rem}
+.stat span{color:var(--lg-muted)}
+.stat b{font-weight:900;color:var(--lg-text-strong)}
+.stat[data-better=yes] b{color:var(--good)}
+.stat[data-better=no] b{color:var(--bad)}
+.stat div{grid-column:1/3;position:relative;height:.42rem;border-radius:9px;background:var(--track)}
+.stat i{position:absolute;inset:0;border-radius:9px;background:var(--accent);transform-origin:left;transition:transform .5s var(--lg-ease)}
+.stat u{position:absolute;top:-.18rem;bottom:-.18rem;width:3px;margin-left:-1px;border-radius:3px;background:var(--lg-text-strong);box-shadow:0 0 0 2px rgba(var(--lg-surface-rgb),.7);transition:left .5s var(--lg-ease)}
+#garageMeta{display:flex;gap:.7rem;margin-top:1rem}
+#garageMeta>*{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:.15rem;padding:.65rem .9rem;border-radius:var(--lg-radius-ctrl);background:var(--lg-fill);letter-spacing:0;text-align:left}
+#garageMeta>span{flex:.62}
+#garageMeta small{font-size:.8rem;font-weight:800;color:var(--lg-muted);text-transform:none}
+#garageMeta b{font-size:1.15rem;font-weight:900;color:var(--lg-text-strong)}
+#garageMeta button:hover{background:var(--lg-fill-hover)}
+#garageDock{position:absolute;left:3.3vw;right:3.3vw;bottom:7.5vh}
+#garageRow{display:flex;align-items:center;justify-content:flex-end;gap:1.4rem;margin-bottom:1.1rem;min-height:4rem}
+#garagePaint{display:flex;gap:.55rem;pointer-events:auto}
+.swatch{width:2.3rem;height:2.3rem;border-radius:50%;border:2px solid rgba(255,255,255,.55);box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.swatch.active{box-shadow:0 0 0 3px var(--accent);border-color:#fff}
+#garageError{margin:0;padding:.7rem 1.1rem;border-radius:var(--lg-radius-ctrl);background:rgba(30,8,10,.88);color:#ffd9dc;font-size:.95rem}
+#garageAction{display:flex;align-items:center;justify-content:space-between;gap:1.6rem;min-width:22rem;min-height:4rem;padding:0 1.6rem;position:relative;overflow:hidden;border-radius:var(--lg-radius-btn);
+  background:var(--accent);color:var(--accent-ink);font-size:1.15rem;font-weight:900;box-shadow:0 12px 32px rgba(0,0,0,.42)}
+#garageAction b{font:900 1.3rem Race,"Segoe UI",sans-serif}
+#garageAction:hover:not(:disabled){color:var(--accent-ink);filter:brightness(1.08);transform:translateY(-2px)}
+#garageAction:disabled{background:rgba(var(--lg-surface-rgb),.86);color:var(--lg-muted);cursor:default;transform:none}
+#garageAction.sure{background:var(--good);color:#04140c}
+#garageCars{display:flex;align-items:center;gap:.7rem}
+#garagePrev,#garageNext{flex:none;display:grid;place-items:center;width:3.2rem;height:4.9rem;border-radius:var(--lg-radius-ctrl)}
+#garageStrip{flex:1;display:flex;gap:.6rem;overflow-x:auto;padding:.4rem .2rem;touch-action:pan-x;scrollbar-width:none;overscroll-behavior:contain;
+  mask:linear-gradient(90deg,transparent,#000 1.4rem calc(100% - 1.4rem),transparent)}
+#garageStrip::-webkit-scrollbar{display:none}
+#garageStrip *{touch-action:pan-x}
+.car-card{flex:none;width:14.5rem;height:4.9rem;padding:.7rem 1rem;position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;border-radius:var(--lg-radius-ctrl);text-align:left;letter-spacing:0;color:var(--lg-text)}
+.car-card b{font-size:.98rem;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.car-card span{font-size:.92rem;color:var(--lg-muted)}
+.car-card.own span{color:var(--good)}
+.car-card i{position:absolute;right:.9rem;bottom:.9rem;width:.7rem;height:.7rem;border-radius:50%;background:var(--accent);opacity:0;transition:opacity .2s}
+.car-card.driving i{opacity:1}
+.car-card.active{border-color:var(--accent);background:rgba(var(--lg-surface-hi-rgb),calc(var(--lg-alpha) + .3))}
+:root{--good:#5fe3a1;--bad:#ff9a8f;--track:rgba(255,255,255,.17)}
+
+/* Achievements */
+#achModal{
+  width:min(94vw,56rem);height:min(88vh,60rem);top:50%;left:50%;transform:translate(-50%,-50%);z-index:21;padding:1.55rem 1.85rem;display:flex;flex-direction:column;
+  background:linear-gradient(160deg,rgba(var(--lg-surface-hi-rgb),.95),rgba(var(--lg-surface-rgb),.97));border:1.25px solid var(--lg-rim);
+  border-radius:var(--lg-radius-panel);box-shadow:0 28px 80px rgba(0,0,0,.6),0 0 0 100vw rgba(0,0,0,.5);animation:panelPop .3s var(--lg-ease)}
+#achModal .modal-head{display:flex;align-items:center;justify-content:space-between}
+#achModal h2{margin:0;font:italic 900 2.3rem Race,"Segoe UI",sans-serif;color:var(--lg-text-strong)}
+#achClose{font-size:2rem;width:2.8rem;height:2.8rem;border-radius:50%;background:var(--lg-fill);color:var(--lg-text)}
+.ach-tabs{display:flex;gap:.5rem;margin:1.1rem 0 .9rem}
+.ach-tabs button{flex:1;min-height:3rem;border-radius:var(--lg-radius-ctrl);background:var(--lg-fill);color:var(--lg-text);font-weight:900;letter-spacing:0;font-size:1rem}
+.ach-tabs button.active{background:var(--accent);color:var(--accent-ink)}
+#achList{flex:1;min-height:0;overflow:auto;list-style:none;margin:0;padding:0 .4rem 0 0;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin}
+#achList *{touch-action:pan-y}
+#achList li{display:grid;grid-template-columns:1fr auto;gap:.5rem 1rem;align-items:center;padding:.95rem .2rem;border-bottom:1px solid var(--lg-rim-soft)}
+#achList li>div:first-child{display:flex;flex-direction:column;gap:.15rem}
+#achList b{font-size:1.08rem;font-weight:900;color:var(--lg-text-strong)}
+#achList span,#achList small{font-size:.94rem;color:var(--lg-muted)}
+#achList em{font-style:normal;font-weight:900;color:var(--accent);white-space:nowrap}
+#achList small{text-align:right;font-variant-numeric:tabular-nums}
+.ach-bar{height:.42rem;border-radius:9px;background:var(--track);overflow:hidden}
+.ach-bar i{display:block;height:100%;border-radius:9px;background:var(--accent);transform-origin:left}
+#achList .done .ach-bar i{background:var(--good)}
+#achList .done small{color:var(--good);font-weight:900}
+#achOk{display:flex;align-items:center;justify-content:center;width:100%;min-height:3.3rem;border-radius:var(--lg-radius-btn);background:var(--lg-fill-hover);color:var(--lg-text-strong)}
+#achModal .about-actions{margin-top:1rem}
+#toast{left:50%;top:22vh;z-index:30;display:flex;align-items:center;gap:1rem;padding:.9rem 1.5rem;border-radius:var(--lg-radius-btn);background:rgba(var(--lg-surface-rgb),.93);border:1.25px solid var(--accent);color:var(--lg-text);
+  opacity:0;visibility:hidden;transform:translate(-50%,-1.4rem) scale(.96);transition:opacity .3s,transform .35s var(--lg-ease),visibility 0s .35s;white-space:nowrap}
+#toast.show{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
+#toast i{font-style:normal;font-size:1.9rem;color:var(--accent)}
+#toast small{display:block;font-size:.84rem;color:var(--lg-muted)}
+#toast b{font-size:1.2rem;font-weight:900;color:var(--lg-text-strong)}
+#toast em{font-style:normal;font-weight:900;color:var(--good)}
+
+/* Settings additions */
+.switch{-webkit-appearance:none;appearance:none;width:3.4rem;height:1.9rem;border-radius:99px;background:var(--track);position:relative;transition:background .2s;flex:none}
+.switch::after{content:"";position:absolute;width:1.4rem;height:1.4rem;left:.25rem;top:.25rem;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);transition:transform .22s var(--lg-ease)}
+.switch:checked{background:var(--accent)}
+.switch:checked::after{transform:translateX(1.5rem)}
+.switch:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+#panel>.modal-actions{flex-wrap:wrap}
+#toGarage{width:100%;min-height:3.3rem;border-radius:var(--lg-radius-btn);background:var(--lg-fill);border:var(--lg-btn-border);border-color:var(--lg-rim-soft);color:var(--lg-text)}
+
+/* Driving. A filter over the whole HUD made the browser redraw it every frame,
+   so shadows belong to the text itself. */
+#hud{filter:none;text-shadow:0 2px 7px rgba(0,0,0,.8)}
+#hud,#hud *{color:var(--hud-text,inherit)}
+#hud #place:before{color:var(--accent-ink)}
+#hud #multi,#hud #notice,#hud #gearNow{color:var(--hud-accent,var(--accent))}
+#earned{font:900 1.3rem Race,"Segoe UI",sans-serif;margin:-.1rem 0 .35rem}
+#hud #earned{color:#7cf0b4}
+#speedNow{font-weight:900}
+#speed u{text-decoration:none}
+[data-speedo=dial] #readout{width:19rem;height:19rem;right:2.4vw;bottom:3.2vh;text-align:center}
+[data-speedo=dial] #rpm,[data-speedo=dial] #n2,[data-speedo=digital] #dial{display:none}
+#dial{position:absolute;inset:0;width:100%;height:100%}
+[data-speedo=dial] #speed{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:4.3rem;line-height:.9}
+[data-speedo=dial] #speed span{margin:.25rem 0 0;font-size:.95rem;text-align:center}
+[data-speedo=dial] #gearNow{position:absolute;left:0;right:0;bottom:8%;margin:0;font-size:2rem}
+
+/* Phones */
+.mobile #wallet{top:var(--top);right:calc(var(--right) + 158px);height:44px;font-size:15px;padding:0 14px 0 7px}
+.mobile #wallet i{width:30px;height:30px}
+.mobile #menuPair{width:clamp(216px,31vw,292px);gap:7px;margin-top:7px}
+.mobile #menuPair button{width:auto;min-height:44px;font-size:12px;padding:0 8px}
+.mobile #achBtn em{font-size:11px}
+.mobile #menu{animation:none}
+.mobile #garageBack{left:var(--left);top:var(--top);height:44px;font-size:18px}
+.mobile #garageInfo{left:var(--left);top:calc(var(--top) + 54px);width:clamp(218px,31vw,290px);padding:12px 14px;border-radius:18px}
+.mobile #garageHead{display:flex;flex-direction:column-reverse}
+.mobile #garageHead h2{font-size:19px;margin:0 0 2px}
+.mobile #garageHead small{font-size:12px;margin-bottom:8px}
+.mobile .stat{font-size:12px;gap:3px 8px;margin-bottom:6px}
+.mobile .stat div{height:4px}
+.mobile #garageMeta{margin-top:8px;gap:6px}
+.mobile #garageMeta>*{padding:5px 10px;min-height:44px;justify-content:center}
+.mobile #garageMeta small{font-size:11px}.mobile #garageMeta b{font-size:13px}
+.mobile #garageDock{left:var(--left);right:var(--right);bottom:max(10px,env(safe-area-inset-bottom))}
+.mobile #garageRow{margin-bottom:8px;gap:12px;min-height:48px}
+.mobile #garageAction{min-width:210px;min-height:48px;font-size:14px;padding:0 18px;gap:12px}
+.mobile #garageAction b{font-size:16px}
+.mobile .swatch{width:32px;height:32px}.mobile #garagePaint{gap:8px}
+.mobile .car-card{width:150px;height:56px;padding:8px 12px}
+.mobile .car-card b{font-size:12.5px}.mobile .car-card span{font-size:12px}
+.mobile #garagePrev,.mobile #garageNext{display:none}
+.mobile #achModal{width:min(94vw,560px);height:calc(100% - 20px);padding:14px 16px;border-radius:22px}
+.mobile #achModal h2{font-size:23px}.mobile #achClose{width:44px;height:44px;font-size:26px}
+.mobile .ach-tabs{margin:8px 0}.mobile .ach-tabs button{min-height:44px;font-size:14px}
+.mobile #achList b{font-size:14.5px}.mobile #achList span,.mobile #achList small,.mobile #achList em{font-size:13px}
+.mobile #achList li{padding:10px 2px;gap:6px 12px}
+.mobile #achOk{min-height:44px;font-size:14px}.mobile #achModal .about-actions{margin-top:8px}
+.mobile #toast{top:calc(var(--top) + 62px);padding:8px 16px;gap:10px;max-width:92vw}
+.mobile #toast small{font-size:11px}.mobile #toast b{font-size:14px}.mobile #toast em{font-size:13px}.mobile #toast i{font-size:20px}
+.mobile #earned{font-size:14px;margin:0 0 3px}
+.mobile .switch{width:48px;height:28px;min-height:0!important}.mobile .switch::after{width:20px;height:20px;left:4px;top:4px}.mobile .switch:checked::after{transform:translateX(20px)}
+.mobile [data-speedo=dial] #readout{width:clamp(118px,36vmin,176px);height:clamp(118px,36vmin,176px);left:50%;right:auto;bottom:calc(var(--bottom) - 8px)}
+.mobile [data-speedo=dial] #speed{font-size:clamp(26px,8.6vmin,42px)}
+.mobile [data-speedo=dial] #speed span{font-size:10px;margin:1px 0 0}
+.mobile [data-speedo=dial] #gearNow{font-size:clamp(14px,4.4vmin,21px)}
+/* Blurring a moving 3D picture behind eight buttons is expensive on phones. */
+.mobile #ui[data-mode=drive] button,.mobile #ui[data-mode=walk] button{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+@media(orientation:landscape) and (max-height:440px){
+  .mobile #garageInfo{top:calc(var(--top) + 48px);padding:9px 12px}
+  .mobile .stat{margin-bottom:3px;font-size:11.5px;gap:2px 8px}
+  .mobile #garageHead h2{font-size:16px}
+  .mobile #garageHead small{display:none}
+  .mobile #garageMeta{margin-top:5px}
+  .mobile #garageMeta>*{min-height:40px;padding:2px 10px}
+  .mobile #garageDock{padding-left:calc(clamp(218px,31vw,290px) + 12px)}
+  .mobile .car-card{height:48px;width:138px;padding:5px 11px}
+  .mobile #play{min-height:42px}.mobile #weather,.mobile #carBtn{min-height:40px;margin-top:6px}.mobile #menuPair{margin-top:6px}.mobile #menuPair button{min-height:40px}
+  .mobile #creatorLine{display:none}
+}
+@media(orientation:portrait){
+  .mobile #menuPair{width:clamp(220px,64vw,290px)}
+  .mobile #wallet{right:var(--right);top:calc(var(--top) + 50px)}
+  .mobile #garageInfo{left:var(--left);right:var(--right);width:auto;top:calc(var(--top) + 104px);background:rgba(var(--lg-surface-rgb),calc(var(--lg-alpha) + .2))}
+  .mobile #garageStats{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}
+  .mobile #garageHead{flex-direction:row;justify-content:space-between;align-items:baseline;flex-direction:row-reverse}
+  .mobile #garageRow{flex-direction:column;align-items:stretch;gap:10px}
+  .mobile #garagePaint{justify-content:center}
+  .mobile #ui.garage{background:linear-gradient(180deg,rgba(7,10,16,.6),transparent 40%,transparent 62%,rgba(9,11,17,.9) 88%)}
+  .mobile #garageBack{height:42px}
+  .mobile [data-speedo=dial] #readout{top:calc(var(--top) + 50px);right:var(--right);left:auto;bottom:auto;width:126px;height:126px;transform:none}
+  .mobile #notice{top:calc(var(--top) + 190px)}
+  .mobile #radar{top:calc(var(--top) + 176px)}
+  .mobile #toast{top:calc(var(--top) + 220px)}
+}
+@media(orientation:portrait) and (max-width:400px){.mobile #garageStats{gap:2px 12px}.mobile .stat span{font-size:11px}}
+@media not all and (orientation:portrait){#garageInfo{max-height:calc(100vh - 28vh)}}
+
+/* ===== Light theme ===== */
+:root[data-theme="light"]{
+  --accent:#d97706;--accent-2:#92400e;--gold:#d97706;--accent-rgb:217,119,6;--accent-ink:#fff;--ice:#0369a1;
+  --lg-surface-rgb:246,248,251;--lg-surface-hi-rgb:255,255,255;
+  --lg-rim:rgba(20,30,48,.20);--lg-rim-soft:rgba(20,30,48,.13);--lg-rim-strong:rgba(20,30,48,.38);
+  --lg-bevel-top:rgba(255,255,255,.95);--lg-bevel-bot:rgba(20,30,48,.06);
+  --lg-text:#1b2433;--lg-text-strong:#0c1320;--lg-muted:#4a566a;
+  --lg-fill:rgba(20,30,48,.07);--lg-fill-hover:rgba(20,30,48,.13);--lg-fill-active:rgba(var(--accent-rgb),.16);
+  --lg-solid:#f6f8fb;--lg-solid-border:rgba(20,30,48,.25);
+  --good:#067a4a;--bad:#c0322b;--track:rgba(20,30,48,.15);
+  --lg-btn-shadow:0 8px 22px rgba(20,30,48,.16),inset 0 1px 0 #fff;
+  /* The HUD sits on the road, not on a panel, so it stays white. */
+  --hud-text:#fff;--hud-accent:#ffb441;--hud-ice:#9bebff;
+}
+[data-theme=light] #ui.home{background:linear-gradient(90deg,rgba(246,248,251,.95) 0,rgba(246,248,251,.84) 24%,rgba(246,248,251,.3) 48%,transparent 66%),linear-gradient(0deg,rgba(246,248,251,.85),transparent 20%)}
+[data-theme=light] #ui.garage{background:linear-gradient(90deg,rgba(246,248,251,.62),transparent 42%),linear-gradient(0deg,rgba(246,248,251,.86),transparent 36%)}
+[data-theme=light] :is(#brand,#menu,#menu *,#best,#best *,#help,#ui.home #fps){text-shadow:none}
+[data-theme=light] :is(#kicker,#name,#creatorLine,#brand,#best,#ui.home #help,#ui.garage #help){color:var(--lg-text)}
+[data-theme=light] :is(#creatorLine b,.car-badge,#achBtn em){color:#a14f00!important}
+[data-theme=light] :is(#panel,#aboutModal){background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(240,243,248,.97));box-shadow:0 28px 80px rgba(20,30,48,.35),0 0 0 100vw rgba(20,30,48,.36)}
+[data-theme=light] :is(#panel h2,#aboutModal h2,#panel b,#aboutModal b,.about-card p){color:var(--lg-text-strong)!important;text-shadow:none}
+[data-theme=light] :is(.settings-group,.about-card){background:rgba(20,30,48,.045);border-color:var(--lg-rim-soft)}
+[data-theme=light] :is(.settings-group-title,.about-creator b){color:#a14f00!important}
+[data-theme=light] :is(#close,#aboutClose){color:var(--lg-text)}
+[data-theme=light] :is(button:hover,button:focus-visible):not(#garageAction,.ach-tabs .active){color:var(--lg-text-strong)}
+[data-theme=light] :is(#play,#action,#resume,#aboutOk){text-shadow:none}
+[data-theme=light] #play{background:linear-gradient(145deg,rgba(217,119,6,.32),rgba(255,255,255,.93))}
+[data-theme=light] #panel input[type=range]{background:rgba(20,30,48,.2)}
+[data-theme=light] .preset-chip.active,[data-theme=light] .lg-select-option:is(:hover,[aria-selected=true]){color:var(--lg-text-strong)}
+[data-theme=light] kbd{color:var(--lg-text-strong);border-color:var(--lg-rim-strong);background:rgba(255,255,255,.8)}
+[data-theme=light] :is(#action kbd,#action.guide){color:var(--lg-text-strong)}
+[data-theme=light] #action.guide{background:rgba(255,255,255,.88)}
+[data-theme=light] :is([data-mode=walk],[data-mode=seat],[data-mode=drive]) :is(#help,#fps){color:#fff}
+[data-theme=light] .theme-dot{border-color:rgba(20,30,48,.3)}
+[data-theme=light] .theme-dot.active{border-color:#fff}
+[data-theme=light] #garageAction{background:#a85500}
+[data-theme=light] #garageAction:disabled{background:rgba(255,255,255,.92);color:var(--lg-muted)}
+[data-theme=light] #garageAction.sure{background:var(--good);color:#fff}
+[data-theme=light] :is(.ach-tabs button.active,#wallet i){background:#a85500}
+[data-theme=light] :is(#garageHead small,#achList em,#toast i){color:#a14f00}
+[data-theme=light] #achModal{box-shadow:0 28px 80px rgba(20,30,48,.35),0 0 0 100vw rgba(20,30,48,.36)}
+[data-theme=light] #touch .gas{color:var(--lg-text-strong);background:linear-gradient(155deg,rgba(217,119,6,.45),rgba(255,255,255,.9))}
+[data-theme=light] #load{background:#f1f4f8;color:var(--lg-text)}
+
+@keyframes fadeIn{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){#garage,#achModal,#panel{animation:none!important}}
+
+/* Buttons that drift under the finger are harder to hit and never let the blur rest. */
+#menu{animation:none}
+/* The prompt shared a relative rule with the menu buttons and sat above the screen. */
+#action{position:absolute}
+#carBtn .car-badge{font-size:.84rem;font-style:normal}
+#achCount{white-space:nowrap}
+.mobile #carBtn .car-badge{font-size:11px}
+@media(orientation:landscape) and (max-height:440px){
+  .mobile #garageRow{gap:10px}.mobile #garagePaint{gap:5px}.mobile .swatch{width:26px;height:26px}
+  .mobile #garageAction{min-width:0;flex:0 1 210px;font-size:13px}
+}
+@media(orientation:landscape) and (max-width:760px){
+  .mobile #garageRow{flex-direction:column;align-items:flex-end}
+  .mobile #garageAction{flex:none;width:210px}
+}
+#garageStrip{position:relative}
+#achList em{justify-self:end}
+@media(orientation:landscape) and (max-height:440px){.mobile #achModal .about-actions{display:none}}
