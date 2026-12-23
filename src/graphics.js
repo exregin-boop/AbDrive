@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {createCameraMount} from './camera.js?v=2'
+import {createCameraMount} from './camera.js?v=3'
 import {clamp,road,slope} from './drive.js'
 import {createLens} from './lens.js'
 import {firstFaceLayer,probeHeight} from './probe.js'
@@ -13,6 +13,7 @@ uniform vec2 texel;
 uniform mat4 unproject;
 uniform mat4 previous;
 uniform mat4 carLocal;
+uniform vec3 carSize;
 uniform float shutter;
 uniform float gain;
 uniform float quality;
@@ -90,7 +91,7 @@ vec3 photo(vec2 uv){
   wp/=wp.w;
   vec3 local=(carLocal*wp).xyz;
   // Body, glass and wheels move with the camera rig. Only smear the passing world.
-  if(abs(local.x)<1.085 && abs(local.z)<2.43 && local.y>.024 && local.y<1.51)return c;
+  if(abs(local.x)<carSize.x && abs(local.z)<carSize.z && local.y>.024 && local.y<carSize.y)return c;
   vec4 prev=previous*wp;
   vec2 motion=(uv-(.5+.5*prev.xy/max(prev.w,.1)))*shutter;
   float spd=length(motion);
@@ -189,7 +190,7 @@ export function createGraphics(canvas){
     }
   }
   const u={colorBuffer:{value:target.texture},zBuffer:{value:target.depthTexture},texel:{value:new T.Vector2()},edgeBlend:{value:1},
-    unproject:{value:new T.Matrix4()},previous:{value:new T.Matrix4()},carLocal:{value:new T.Matrix4()},
+    unproject:{value:new T.Matrix4()},previous:{value:new T.Matrix4()},carLocal:{value:new T.Matrix4()},carSize:{value:new T.Vector3(1.085,1.51,2.43)},
     gain:{value:1},shutter:{value:0},quality:{value:1},impact:{value:0},rain:{value:0},clock:{value:0},cover:{value:0}}
   const pass=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,2)
   const lens=createLens(target,ortho)
@@ -233,8 +234,10 @@ export function createGraphics(canvas){
     const ratio=Math.min(mobileBuild?2.5:1.5,devicePixelRatio,
       (portrait?maxHeight:maxWidth)/innerWidth,(portrait?maxWidth:maxHeight)/innerHeight)
     const w=Math.max(2,Math.round(innerWidth*ratio*scale)),h=Math.max(2,Math.round(innerHeight*ratio*scale))
-    reflectionDetail=eco||scale<.76?0:ultra||(!mobileBuild&&!high&&scale>=.98)?2:1
     reflectionDetail=eco?0:high?1:2
+    // Six extra views per refresh are the largest single cost. In Adaptive mode
+    // they step down with the resolution instead of staying at the maximum.
+    if(!ultra&&!eco&&!high)reflectionDetail=scale<.68?0:scale<.84?1:2
     const side=(mobileBuild?[96,160,256]:[128,256,384])[reflectionDetail]
     if(env.width!==side){env.setSize(side,side);probeT=-1}
     // On sustained overload keep the edge filter and live reflections but
@@ -260,6 +263,7 @@ export function createGraphics(canvas){
     car.root.position.set(p.x,0,0)
     car.root.rotation.y=-Math.atan(slope(p.s))-p.yaw
     car.root.updateMatrixWorld()
+    if(car.size)u.carSize.value.set(car.size.w*.5+.08,car.size.h+.13,car.size.l*.5+.035)
     u.carLocal.value.copy(car.root.matrixWorld).invert()
     vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
     u.unproject.value.copy(vp).invert()

@@ -34,10 +34,12 @@ const start=[
 // A world-space swept separating-axis test, using the same heading and road
 // offset as the renderer. Rotation over one fixed step is resolved by testing
 // the new orientation and the least penetration when a corner has swung in.
+// The player's footprint and weight come from the car chosen in the garage.
+const driver={l:4.79,w:2.01,mass:1};
 function contact(ps,px,yaw,oldS,oldX,c,staticOnly=false,other=null){
   const ds=ps-c.s,dx=px-c.x;
   if(Math.abs(ds)>(other?8:7) || Math.abs(dx)>(other?9:c.spin?7:4.65))return null;
-  const la=other?other.l*.5:2.395,wa=other?other.w*.5:1.005;
+  const la=other?other.l*.5:driver.l*.5,wa=other?other.w*.5:driver.w*.5;
   const gradient=slope(ps);
   const a=Math.atan(gradient)+yaw,b=Math.atan((centerline(c.s+1)-centerline(c.s-1))*.5)+c.yaw;
   const ax=Math.sin(a),az=Math.cos(a),bx=Math.sin(b),bz=Math.cos(b);
@@ -331,6 +333,7 @@ export function simulation() {
   }
   function step(dt,p,density=.5){
     if(!(dt>0)) return null;
+    driver.l=p.size?.l??4.79;driver.w=p.size?.w??2.01;driver.mass=p.tune?.mass??1;
     if(previousS!==null && Math.abs(p.s-previousS)>40)reset();
     while(events.length && p.time-events[0].time>4)events.shift();
     elapsed+=dt;
@@ -433,7 +436,7 @@ export function simulation() {
       const corner=hit.along?clamp(Math.abs(dx)/1.7,0,1):clamp(Math.abs(ahead)*.42,0,1);
       const striking=hit.along?Math.max(0,relative)*(1+.24*corner):
         lateral*(3.1+.85*corner)+(tail?slip*Math.min(16,vel*.58):0)+Math.max(0,relative)*.32;
-      const energy=clamp((striking+(p.nitroActive?3:0))/33,0,1);
+      const energy=clamp((striking*driver.mass**.35+(p.nitroActive?3:0))/33,0,1);
       const punch=c.impact<=0 && vel>9 && energy>.38 && (hit.along?hit.shift<0:lateral>.61||tail&&slip>.51);
       if(punch){
         const heavy=c.type===3;
@@ -441,7 +444,7 @@ export function simulation() {
         const rot=hit.along?side:(ahead>0?-side:side);
         if(hit.along){
           ps+=hit.shift;
-          vel-=Math.max(0,relative)*(p.nitroActive?.048:heavy?.14:.086);
+          vel-=Math.max(0,relative)*(p.nitroActive?.048:heavy?.14:.086)/driver.mass;
           c.speed=Math.max(c.speed,vel+1.05+6.2*energy);
         }else{
           const corrected=clamp(px+hit.shift*.25,minX,maxX);
@@ -464,7 +467,7 @@ export function simulation() {
           const delta=Math.max(0,vel-c.speed);
           if(delta>0){
             const truck=c.type===3;
-            vel-=delta*(p.nitroActive?.09:truck?.23:.16);
+            vel-=delta*(p.nitroActive?.09:truck?.23:.16)/driver.mass;
             c.speed=vel+Math.min(6,delta*.13);
             let dir=Math.abs(c.x-px)>.15?Math.sign(c.x-px):c.lane<2?-1:1;
             if(!c.impact && c.to===c.lane){
@@ -1144,22 +1147,33 @@ function view(scene,cars,loaded){
   }
   return render;
 }
+const base=new URL('../assets/traffic/',import.meta.url);
+const load=async path=>{
+  const response=await fetch(new URL(path,base));
+  if(!response.ok)throw Error(path+' '+response.status);
+  return response.arrayBuffer();
+};
+async function classic({name,map}){
+  const [mesh,texture]=await Promise.all([load(name+'.bin'),new T.TextureLoader().loadAsync(new URL(map,base).href)]);
+  texture.colorSpace=T.SRGBColorSpace;
+  texture.flipY=false;
+  texture.anisotropy=4;
+  return {mesh,texture};
+}
+// The detailed model of one car, for the player's own rig.
+let closeWheel;
+export async function closeModel(name){
+  const type=fleet.findIndex(c=>c.name===name),spec=fleet[type];
+  closeWheel??=wheelGeometry(0);
+  if(spec.map){
+    const {mesh,texture}=await classic(spec);
+    return {spec,texture,wheel:closeWheel,body:classicBody(mesh,type)};
+  }
+  const data=await load(name+'.bin');
+  return {spec,wheel:closeWheel,body:type<4?importedBody(data,type,0):sportBody(data,type,0)};
+}
 export async function createTraffic(scene){
   const sim=simulation();
-  const base=new URL('../assets/traffic/',import.meta.url);
-  const load=async path=>{
-    const response=await fetch(new URL(path,base));
-    if(!response.ok)throw Error(path+' '+response.status);
-    return response.arrayBuffer();
-  };
-  const loader=new T.TextureLoader();
-  async function classic({name,map}){
-    const [mesh,texture]=await Promise.all([load(name+'.bin'),loader.loadAsync(new URL(map,base).href)]);
-    texture.colorSpace=T.SRGBColorSpace;
-    texture.flipY=false;
-    texture.anisotropy=4;
-    return {mesh,texture};
-  }
   const models=fleet.slice(4).flatMap(spec=>spec.map?[classic(spec),null]:
     [load(spec.name+'.bin'),load(spec.name+'-far.bin')]);
   const loaded=await Promise.all([...['altezza.bin','altezza-far.bin','mpv.bin','suv.bin'].map(load),...models]);

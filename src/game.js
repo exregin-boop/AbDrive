@@ -1,13 +1,15 @@
-import {createGraphics} from './graphics.js?v=2'
+import {createGraphics} from './graphics.js?v=3'
 import {expressway} from './expressway.js'
-import {createMustang} from './car.js'
+import {createPlayerCar} from './playerCar.js'
+import {createProfile} from './profile.js'
+import {equip} from './cars.js'
 import {createTraffic} from './traffic.js'
 import {createSkids} from './skids.js'
 import {DriveAudio} from './sound.js'
 import {createFrameBudget} from './frameBudget.js'
 import {STEP,step,player,road,zone,clamp,follow} from './drive.js'
 
-import {cockpit} from './interface.js?v=3'
+import {cockpit} from './interface.js?v=4'
 import {weather,skies} from './weather.js'
 import {createRain} from './rain.js'
 import {createFX} from './fx.js'
@@ -25,11 +27,14 @@ window.addEventListener('unhandledrejection',e=>fail(e.reason))
 async function init(){
   const g=createGraphics(document.querySelector('canvas'))
   log(g.gpu)
-  const [world,car,traffic]=await Promise.all([expressway(g.scene),createMustang(g.scene),createTraffic(g.scene)])
+  const [world,car,traffic]=await Promise.all([expressway(g.scene),createPlayerCar(g.scene),createTraffic(g.scene)])
   const skids=createSkids(g.scene),audio=new DriveAudio(),budget=createFrameBudget()
   const fx=createFX(g.scene),rain=createRain(g.scene)
+  let store=null
+  try{store=window.localStorage}catch{}
+  const profile=createProfile(store)
   const settings={weather:"night",cam:0,shake:.62,exposure:1.04,density:.74,quality:'Auto',blur:.62,volume:.72}
-  let p=player(),prev={},pose={},scale=1,home=true,look=false,orbit=0,acc=0
+  let p=equip(player(),profile.car),prev={},pose={},scale=1,home=true,look=false,orbit=0,acc=0
   const keys={brake:0,throttle:0,steer:0,hand:0,nitro:0}
   function reset(){
     Object.assign(p,player());Object.assign(prev,p)
@@ -70,6 +75,10 @@ async function init(){
     paint(dt,acc/STEP)
   }
   function switchMode(menu,reverse=false,angle=0){home=menu;look=reverse;orbit=angle}
-  const ui=cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,traffic,budget,audio,post,qa})
+  // A car that fails to download must not stop the game from starting.
+  await car.select(profile.car,profile.colour(profile.car)).catch(e=>{
+    console.warn(e);profile.select('mustang');equip(p,'mustang')
+  })
+  const ui=cockpit({p,car,profile,g,keys,paint,move,reset,resize,switchMode,settings,traffic,budget,audio,post,qa})
 }
 init().catch(fail)

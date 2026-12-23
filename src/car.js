@@ -3,7 +3,7 @@ import {rackAngle,follow,clamp} from './drive.js'
 import {createExhaust} from './exhaust.js'
 import {createVapour} from './vapour.js'
 
-const vertexShader=`
+export const vertexShader=`
 varying vec2 st;
 varying vec3 wp,wn,localP;
 void main(){
@@ -13,7 +13,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
 }`
 
-const fragmentShader=`
+export const fragmentShader=`
 varying vec2 st;
 varying vec3 wp,wn,localP;
 uniform float enabled,day,kind,progress,brake,heat,rough,coat,origin;
@@ -143,7 +143,7 @@ export async function createMustang(scene){
     body.position.y=p.impact*.019
     jets(p,home||p.engineOff);vapour(p,home||p.engineOff)
   }
-  return {root,localSky:u.localSky,update}
+  return {root,localSky:u.localSky,uniforms:u,update}
 }
 
 

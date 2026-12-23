@@ -102,9 +102,22 @@ def foliage():
         im.resize((512, 512), Image.LANCZOS).save(WORLD/'grass.webp', quality=88)
 
 def zhiguli():
-    for name, c in {'gray.png': (171, 166, 160), 'blue.png': (58, 92, 142), 'green.png': (72, 104, 78), 'red.jpg': (158, 38, 32)}.items():
+    """Flat paint, with dark windows wherever the mesh has upright glass above the belt."""
+    colours = {'gray.png': (150, 146, 140), 'blue.png': (58, 92, 142), 'green.png': (72, 104, 78), 'red.jpg': (150, 36, 30)}
+    for name, colour in colours.items():
         p = TRAFFIC/('zhiguli-'+name)
-        if want(p): Image.new('RGB', (8, 8), c).save(p, **({'quality': 95} if p.suffix == '.jpg' else {}))
+        if not want(p): continue
+        stem = 'zhiguli' if name.startswith('gray') else p.stem
+        data = (TRAFFIC/(stem+'.bin')).read_bytes(); n = int.from_bytes(data[:4], 'little')
+        v = np.frombuffer(data, np.dtype([('p', '<i2', 3), ('n', 'i1', 3), ('role', 'u1'), ('uv', '<i2', 2)]), n, 4)
+        idx = np.frombuffer(data, '<u2', offset=4+n*14).reshape(-1, 3)
+        im = Image.new('RGB', (512, 512), colour); d = ImageDraw.Draw(im)
+        for t in idx:
+            q = v[t]; pos, nor, uv = q['p']*.0001, q['n']/127, q['uv']*.0001
+            y, ny = pos[:, 1], abs(nor[:, 1].mean())
+            if (q['role'] == 12).all() and y.min() > .84 and y.max() < 1.36 and ny < .8 and abs(pos[:, 2]).max() < 1.75:
+                c = uv.mean(0); d.polygon([tuple((c+(k-c)*.93)*511) for k in uv], fill=(14, 19, 24))
+        im.save(p, **({'quality': 92} if p.suffix == '.jpg' else {'optimize': True}))
 
 # ---- Mustang stand-in: same file layout as the real export (see src/car.js) ----
 class Mesh:

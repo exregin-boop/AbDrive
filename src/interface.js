@@ -2,14 +2,14 @@ import {skies} from './weather.js'
 import {zone,clamp,follow} from './drive.js'
 import {walker} from './depot.js'
 import {mobile,bindPedals} from './touch.js'
+import {strings} from './strings.js'
+import {createGarage} from './garage.js'
+import {createSpeedo,dialMax} from './speedo.js'
+import {award} from './achievements.js'
+import {carById,equip,measure} from './cars.js'
 
 const $=id=>document.getElementById(id)
 const fmt=n=>Math.floor(n).toLocaleString('en-US')
-
-// Extensible vehicle registry (add traffic car models here later!)
-export const VEHICLES = [
-  { id: 'mustang', name: 'Ford Mustang GT-R', available: true }
-]
 
 const THEME_ACCENTS = {
   obsidian: '#d4d8e0',
@@ -17,7 +17,8 @@ const THEME_ACCENTS = {
   gold: '#ffb441',
   crimson: '#ff4d5a',
   emerald: '#38e5a6',
-  violet: '#a78bfa'
+  violet: '#a78bfa',
+  light: '#d97706'
 }
 
 function hexToRgb(hex){
@@ -128,7 +129,7 @@ function enhanceSelect(select){
   select.addEventListener('change',()=>syncCustomSelect(select))
 }
 
-export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,traffic,budget,audio,post,qa}){
+export function cockpit({p,car,profile,g,keys,paint,move,reset,resize,switchMode,settings,traffic,budget,audio,post,qa}){
   document.body.classList.toggle('mobile',mobile)
   bindGlassSheen()
   const touch=bindPedals($('touch'))
@@ -141,6 +142,7 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
 
   // ===== I18N helper =====
   const I18N=window.ABDRIVE_I18N||{en:{}}
+  for(const l in strings)I18N[l]={...I18N[l],...strings[l]}
   let lang=localStorage.getItem('abdrive.lang')||localStorage.getItem('skyline_lang_v1')||'en'
   if(!I18N[lang])lang='en'
   const T=k=>I18N[lang]?.[k]??I18N.en?.[k]??k
@@ -175,6 +177,7 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
       btn.classList.toggle('active',btn.dataset.themePick===themeState.theme)
     })
     enhancedSelects.forEach((_,sel)=>syncCustomSelect(sel))
+    speedo.refresh()
     try{if(!qa)localStorage.setItem('abdrive.theme',JSON.stringify(themeState))}catch{}
   }
 
@@ -217,6 +220,10 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
     if(bst){
       Array.from(bst.options).forEach(opt=>{opt.textContent=T('btn_'+opt.value)})
     }
+    for(const id of ['units','speedo','smooth'])Array.from($(id).options).forEach(opt=>{opt.textContent=T(id+'_'+opt.value)})
+    for(const [id,key] of [['garagePrev','prevCar'],['garageNext','nextCar'],['garageBack','toMenu'],['achClose','ariaClose'],['garagePaint','paint']])$(id).setAttribute('aria-label',T(key))
+    document.querySelectorAll('[data-cash]').forEach(el=>el.setAttribute('aria-label',T('cash')))
+    garage.refresh()
     // Top bar tooltips & aria
     if($('changeCam'))$('changeCam').setAttribute('aria-label',T('ariaCam'))
     if($('sound')){$('sound').title=T('ariaAudio')+' · M';$('sound').setAttribute('aria-label',T('ariaAudio'))}
@@ -230,13 +237,28 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
     state()
   }
 
+  const calm=matchMedia('(prefers-reduced-motion: reduce)')
   const person=walker(p),held=new Set()
   let mode='home',paused=false,hidden=false,drag=null,yaw=0,tilt=0,dist=8,muted=false
   let score=0,best=0,streak=1,drift=0,radars=0,nextGate=38,notice='',until=0
   let fps=0,count=0,elapsed=0,spent=0,prev=0,padF=false,padE=false,angle=0
-  const speed=$('speed'),play=$('play'),action=$('action'),help=$('help'),ui=$('ui')
+  let orbit=0,spin=0,earned=0,counted=0,lastSave=0,lastCheck=0
+  const kmhOf=v=>settings.units==='mph'?v*.621371:v
+  const hudSpeed=v=>Math.round(kmhOf(v))+' '+T(settings.units==='mph'?'unitMph':'unitKmh')
+  const speedText=v=>hudSpeed(v).toLowerCase()
+  const speedo=createSpeedo($('dial'))
+  const speedNow=$('speedNow'),gearNow=$('gearNow'),unitNow=$('unitNow')
+  const play=$('play'),action=$('action'),help=$('help'),ui=$('ui')
   const controls=['density','volume','exposure','shake','blur']
   const options=[...Object.keys(skies),'auto']
+  Object.assign(settings,{units:'kmh',speedo:'dial',smooth:'60',fps:true})
+
+  const garage=createGarage({profile,T,speedText,
+    onPreview:(id,colour)=>car.select(id,colour).then(done=>{if(done)g.cut()}),
+    onPaint:Object.assign((id,colour)=>{if(car.id===id)car.paint(colour)},{available:id=>car.id===id&&car.paintable}),
+    onSpend(){equip(p,profile.car);garage.celebrate(award(profile))},
+    onDrive(){equip(p,profile.car);leaveGarage();park()}
+  })
 
   try{
     best=Number(localStorage.getItem('abdrive.best')??localStorage.getItem('express.best'))||0
@@ -245,9 +267,14 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
     if(options.includes(old.weather))settings.weather=old.weather
     if(['High','Auto','Ultra','Eco'].includes(old.quality))settings.quality=old.quality
     if([0,1,2,3].includes(old.cam))settings.cam=old.cam
+    if(old.units==='mph')settings.units='mph'
+    if(old.speedo==='digital')settings.speedo='digital'
+    if(old.smooth==='max')settings.smooth='max'
+    if(old.fps===false)settings.fps=false
   }catch{}
 
   function save(){
+    if(!qa)profile.save()
     try{
       if(!qa){
         localStorage.setItem('abdrive.options',JSON.stringify(settings))
@@ -266,8 +293,8 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
     action.hidden=hidden||paused
   }
   function state(){
-    const home=mode==='home',drive=mode==='drive'
-    ui.className=home?'home':''
+    const shop=mode==='garage',home=mode==='home',drive=mode==='drive'
+    ui.className=home?'home':shop?'garage':''
     ui.dataset.mode=mode
     touch.clear();drag=null
     $('menu').hidden=$('brand').hidden=$('best').hidden=!home||paused
@@ -276,37 +303,78 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
     $('hud').hidden=!drive||paused||hidden
     $('panel').hidden=!paused
     $('top').hidden=hidden&&!paused
-    $('touch').hidden=!mobile||home||paused||hidden
+    $('garage').hidden=!shop||paused
+    $('wallet').hidden=!(home||shop)||paused
+    $('toGarage').hidden=home||shop
+    $('touch').hidden=!mobile||home||shop||paused||hidden
     $('changeCam').hidden=!mobile||paused||!(drive||mode==='seat')
-    action.hidden=paused||home||hidden||drive
+    action.hidden=paused||home||shop||hidden||drive
     help.hidden=mobile||paused||hidden
     if(home)help.innerHTML=T('helpHome')
+    if(shop)help.innerHTML=T('helpGarage')
     if(mode==='walk')help.innerHTML=T('helpWalk')
     if(mode==='seat')help.innerHTML=T('helpSeat')
     if(drive)help.innerHTML=T('helpDrive')
-    $('resume').textContent=home?T('resume'):T('resumeGame')
-    $('restart').textContent=home?T('resetSettings'):T('restart')
+    $('resume').textContent=home||shop?T('resume'):T('resumeGame')
+    $('restart').textContent=home||shop?T('resetSettings'):T('restart')
   }
   function updateSettings(){
     $('weather').querySelector('b').textContent=tWeather(settings.weather)
     $('weather').querySelector('span').textContent=({night:'☾',midday:'☀',storm:'ϟ',overcast:'☁',dusk:'◐',dawn:'◑',sunset:'◔',rain:'☂',auto:'↻'})[settings.weather]||'◒'
     $('preset').value=settings.weather;$('quality').value=settings.quality;$('camera').selectedIndex=settings.cam
     for(const k of controls)$(k).value=settings[k]
+    $('units').value=settings.units;$('speedo').value=settings.speedo;$('smooth').value=settings.smooth;$('fpsShow').checked=settings.fps
+    $('fps').hidden=!settings.fps;ui.dataset.speedo=settings.speedo
+    text(unitNow,T(settings.units==='mph'?'unitMph':'unitKmh'));garage.refresh()
     $('sound').classList.toggle('muted',muted||settings.volume===0)
     audio.setVolume(muted?0:settings.volume)
     enhancedSelects.forEach((_,sel)=>syncCustomSelect(sel))
     g.cut()
     save()
   }
+  function clearRun(){
+    settle(true)
+    score=earned=counted=drift=radars=until=yaw=angle=tilt=0;streak=1;nextGate=38;prev=0
+    paused=hidden=false;drag=null;closeCustomSelect();held.clear();garage.closeAwards()
+    if($('aboutModal'))$('aboutModal').hidden=true
+  }
+  // Leave the road and show the car on the menu or in the garage.
+  function goHome(shop=false){
+    if(mode!=='home'&&mode!=='garage'){
+      if(mode==='drive')settle(true)
+      clearRun();reset();audio.pause(true)
+    }
+    p.eye=null;paused=false;orbit=spin=0
+    mode=shop?'garage':'home'
+    if(shop){traffic.reset();traffic.step(1/120,p,0)}
+    g.cut();state();save()
+    if(shop)garage.open()
+  }
+  function leaveGarage(){
+    garage.close()
+    // Leaving without buying returns the car the player really owns.
+    if(car.id!==profile.car)car.select(profile.car,profile.colour(profile.car)).catch(()=>{})
+    p.showroom=0;mode='home'
+  }
+  function closeGarage(){leaveGarage();reset();goHome()}
+  // Money and lifetime statistics are kept in small steps while driving.
+  function settle(end=false){
+    if(mode!=='drive')return
+    profile.peak('score',score)
+    earned+=profile.earn(score-counted);counted=score
+    if(end)profile.save()
+    garage.celebrate(award(profile))
+  }
   function park(){
-    if(mode==='drive')save()
+    if(mode==='drive')settle(true)
     paused=hidden=false;closeCustomSelect()
     if($('aboutModal'))$('aboutModal').hidden=true
-    mode='walk'
-    held.clear();person.reset();reset()
+    mode='walk';p.showroom=0;garage.closeAwards()
+    held.clear();person.reset();reset();equip(p,profile.car)
+    profile.add('runs',1)
     Object.assign(p,{s:-60,x:14,engineOff:true,lights:false,launching:true,rpm:0})
     dist=person.update(0,keys,false);traffic.reset();traffic.step(1/120,p,settings.density)
-    score=drift=radars=until=yaw=angle=tilt=0;streak=1;nextGate=38;prev=0
+    score=earned=counted=drift=radars=until=yaw=angle=tilt=0;streak=1;nextGate=38;prev=0
     switchMode(false);audio.pause(false);audio.start().then(ok=>{if(!ok)$('sound').classList.add('muted')})
     state()
   }
@@ -324,14 +392,17 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
   }
   function act(){
     if(mode==='home')park()
+    else if(mode==='garage')garage.press()
     else if(mode==='seat')ignite()
     else if(mode==='walk')seat()
   }
   function pause(){
     closeCustomSelect()
     if($('aboutModal'))$('aboutModal').hidden=true
-    held.clear();drag=null;paused=!paused;prev=0
-    audio.pause(paused);state();save()
+    held.clear();drag=null;settle();paused=!paused;prev=0
+    // A closed panel must not keep the focus, or Enter would press it again.
+    document.activeElement?.blur?.()
+    audio.pause(paused||mode==='home'||mode==='garage');state();save()
   }
   function mute(){
     muted=!muted;updateSettings()
@@ -352,17 +423,16 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
   $('changeCam').onclick=camera
   $('leaveCar').onclick=seat
   $('restart').onclick=()=>{
-    if(mode!=='home'){park();return}
-    Object.assign(settings,{weather:'night',cam:0,shake:.62,exposure:1.04,density:.74,quality:'Auto',blur:.62,volume:.72})
+    if(mode!=='home'&&mode!=='garage'){park();return}
+    Object.assign(settings,{weather:'night',cam:0,shake:.62,exposure:1.04,density:.74,quality:'Auto',blur:.62,volume:.72,units:'kmh',speedo:'dial',smooth:'60',fps:true})
     themeState={theme:'gold',btn:'liquid',accent:'',alpha:0.56}
     muted=false;applyTheme();updateSettings();budget.reset(true);resize(1);pause()
   }
   action.onclick=play.onclick=act
+  $('garageBack').onclick=closeGarage
+  $('toGarage').onclick=()=>goHome(true)
   $('weather').onclick=()=>{settings.weather=options[(options.indexOf(settings.weather)+1)%options.length];updateSettings()}
-  $('carBtn')?.addEventListener('click',()=>{
-    const b=$('carBtn').querySelector('.car-badge')
-    if(b){b.textContent=T('carSoonToast').slice(0,22);setTimeout(()=>b.textContent=T('carSoon'),1800)}
-  })
+  $('carBtn').addEventListener('click',()=>goHome(true))
   $('aboutBtn')?.addEventListener('click',()=>{
     closeCustomSelect()
     paused=false
@@ -376,6 +446,8 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
   $('lang')?.addEventListener('change',e=>{lang=e.target.value;applyLang()})
   $('preset').onchange=e=>{settings.weather=e.target.value;updateSettings()}
   $('quality').onchange=e=>{settings.quality=e.target.value;budget.reset(true);resize(1);updateSettings()}
+  for(const id of ['units','speedo','smooth'])$(id).onchange=e=>{settings[id]=e.target.value;updateSettings()}
+  $('fpsShow').onchange=e=>{settings.fps=e.target.checked;updateSettings()}
   $('camera').onchange=e=>{settings.cam=e.target.selectedIndex;updateSettings()}
   $('themePreset')?.addEventListener('change',e=>{
     themeState.theme=e.target.value;themeState.accent='';applyTheme()
@@ -405,16 +477,21 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
     if(k==='Escape'&&!e.repeat){
       if(activeMenu){closeCustomSelect();return}
       if($('aboutModal')&&!$('aboutModal').hidden){$('aboutModal').hidden=true;return}
+      if(garage.awardsOpen()){garage.closeAwards();return}
+      if(mode==='garage'&&!paused){closeGarage();return}
       pause();return
     }
-    if(paused||e.altKey||e.metaKey||e.ctrlKey)return
+    if(paused||garage.awardsOpen()||e.altKey||e.metaKey||e.ctrlKey)return
     if(!/^(Key[ACBFELHWRMSD]|Arrow.*|Space|Shift.*|Enter)$/.test(k))return
+    // Enter on a focused button must press that button, nothing else.
+    if(k==='Enter'&&(mode==='home'||mode==='garage')&&e.target.closest?.('button'))return
     e.preventDefault()
+    if(mode==='garage'&&/^(Arrow(Left|Right)|Key[AD])$/.test(k)){garage.move(k==='ArrowLeft'||k==='KeyA'?-1:1);return}
     if(e.repeat)return
     held.add(k)
     if(k==='KeyM')mute()
     if(k==='Enter')act()
-    if(mode==='home')return
+    if(mode==='home'||mode==='garage')return
     if(k==='KeyR')park()
     if(k==='KeyF')seat()
     if(k==='KeyE')ignite()
@@ -425,10 +502,12 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
   addEventListener('keyup',e=>held.delete(e.code))
   function lostFocus(){
     held.clear();drag=null
-    if(mode!=='home'&&!paused&&!qa)pause()
+    if(mode==='home'||mode==='garage')save()
+    else if(!paused&&!qa)pause()
   }
   addEventListener('blur',lostFocus)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)lostFocus()})
+  addEventListener('pagehide',()=>{settle();save()})
   const game=$('game')
   game.onpointerdown=e=>{
     if(mode==='home'||paused||drag)return
@@ -438,7 +517,8 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
     if(!drag||e.pointerId!==drag.id)return
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
     drag.x=e.clientX;drag.y=e.clientY
-    if(mode==='walk')person.look(dx,dy)
+    if(mode==='garage'){orbit-=dx*.007;spin=2.5}
+    else if(mode==='walk')person.look(dx,dy)
     else{yaw+=dx*.005;tilt=clamp(tilt+dy*.002,-.24,.67)}
   }
   game.onlostpointercapture=game.onpointerup=game.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null}
@@ -469,7 +549,7 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
   }
 
   function drive(dt){
-    const passes=p.passes,hits=p.hits,events=p.wrecks,s=p.s
+    const passes=p.passes,hits=p.hits,events=p.wrecks,s=p.s,traps=radars
     move(dt)
     const kmh=Math.round(3.6*p.speed)
     const area=zone(Math.floor(p.s/48))
@@ -493,58 +573,78 @@ export function cockpit({p,g,keys,paint,move,reset,resize,switchMode,settings,tr
       if(sliding){
         drift+=dt*kmh*p.slip*combo
       }else if(drift>0){
-        if(drift>15){score+=drift;message(T('msgDrift')+'   +'+fmt(drift))}drift=0
+        if(drift>15){score+=drift;profile.add('drift',drift);profile.peak('driftBest',drift);message(T('msgDrift')+'   +'+fmt(drift))}drift=0
       }
       while(p.s>=nextGate){
-        if(kmh>=145){const bonus=kmh*3;score+=bonus;radars++;message(T('msgSpeedTrap')+'   '+kmh+' '+T('unitKmh')+'   +'+bonus,1.82)}
-        else if(kmh>25)message(T('msgSpeedTrap')+'   '+kmh+' / 145 '+T('unitKmh'),1.05)
+        if(kmh>=145){const bonus=kmh*3;score+=bonus;radars++;message(T('msgSpeedTrap')+'   '+hudSpeed(kmh)+'   +'+bonus,1.82)}
+        else if(kmh>25)message(T('msgSpeedTrap')+'   '+Math.round(kmhOf(kmh))+' / '+hudSpeed(145),1.05)
         nextGate+=nextGate%3072===38?1152:nextGate%3072===1190||nextGate%3072===1766?576:768
       }
+      const km=Math.max(0,p.s-s)/1000
+      profile.add('km',km);profile.add('passes',p.passes-passes);profile.add('takedowns',p.wrecks-events);profile.add('traps',radars-traps)
+      if((p.rain||0)>.2)profile.add('rain',km)
+      if((p.day||0)<.2)profile.add('night',km)
+      if(p.nitroActive)profile.add('nitro',dt)
+      profile.peak('top',3.6*p.speed);profile.peak('clean',p.clean);profile.peak('streak',p.streak)
+      if(p.time-lastCheck>.5||p.time<lastCheck){lastCheck=p.time;settle()}
+      if(p.time-lastSave>12||p.time<lastSave){lastSave=p.time;save()}
       if(score>best){best=score;if(Math.floor(s/300)<Math.floor(p.s/300))save()}
     }
     if(hidden)return
     help.hidden=p.speed>12||mobile||innerWidth/innerHeight<1.45
     text($('place'),p.launching?T('westParking'):tDistrict(area.name))
     text($('score'),fmt(score));text($('multi'),combo>1?' ×'+combo:'')
+    text($('earned'),earned<1?'':'+'+Math.floor(earned).toLocaleString('ru-RU')+' $')
     text($('stats'),(Math.max(0,p.s)/1000).toFixed(2)+' '+T('unitKm')+'   /   '+p.wrecks+' '+T('statTakedowns')+'   /   '+radars+' '+T('statTraps'))
     text($('notice'),drift>=15?T('msgDrift')+'  +'+fmt(drift):p.time<until?notice:'')
-    text($('radar'),!p.launching&&nextGate-p.s<250?'◉  '+T('msgSpeedTrap')+'   ·   '+Math.ceil(nextGate-p.s)+' '+T('unitM')+'   /   145 '+T('unitKmh'):'')
-    const str=kmh+'<span><i>'+p.gear+'</i>'+T('unitKmh')+'</span>'
-    if(speed.innerHTML!==str)speed.innerHTML=str
-    $('rpm').firstChild.style.transform='scaleX('+clamp(p.rpm/9250)+')'
-    $('bar').firstChild.style.transform='scaleX('+p.nitro+')'
+    text($('radar'),!p.launching&&nextGate-p.s<250?'◉  '+T('msgSpeedTrap')+'   ·   '+Math.ceil(nextGate-p.s)+' '+T('unitM')+'   /   '+hudSpeed(145):'')
+    text(speedNow,String(Math.round(kmhOf(kmh))));text(gearNow,String(p.gear))
+    if(settings.speedo==='dial')speedo.draw(dt,{value:kmhOf(3.6*p.speed),max:dialMax(kmhOf(measure(profile.car).top)),rpm:p.rpm,nitro:p.nitro,boost:p.boost})
+    else{
+      rpmBar.style.transform='scaleX('+clamp(p.rpm/9250)+')'
+      nitroBar.style.transform='scaleX('+p.nitro+')'
+    }
   }
 
+  const rpmBar=$('rpm').firstElementChild,nitroBar=$('bar').firstElementChild
   let valid=true
   function frame(now){
     const dt=prev?Math.min(.1,(now-prev)/1000):1/60
     prev=now
     if(paused)return
     count++;elapsed+=dt
-    if(elapsed>=.55){fps=Math.round(count/elapsed);elapsed=count=0;text($('fps'),mode==='home'?'':fps+' '+T('fpsLabel'))}
+    if(elapsed>=.55){fps=Math.round(count/elapsed);elapsed=count=0;text($('fps'),mode==='home'||mode==='garage'?'':fps+' '+T('fpsLabel'))}
     if(mode==='home'){
-      p.time+=dt;paint(dt)
+      p.time+=dt;p.showroom=0;switchMode(true);paint(dt)
+    }else if(mode==='garage'){
+      // A slow turn that waits while the player looks around by hand.
+      spin=Math.max(0,spin-dt)
+      if(!spin&&!drag&&!calm.matches)orbit+=dt*.16
+      p.showroom=follow(p.showroom||0,1,5,dt)
+      p.time+=dt;switchMode(true,false,orbit);paint(dt)
     }else{
       inputs(dt)
       if(mode==='drive')drive(dt)
       else move(dt)
     }
-    if(settings.quality==='Auto'&&mode!=='home'){
+    if(settings.quality==='Auto'&&mode!=='home'&&mode!=='garage'){
       const change=budget.sample(dt)
       if(change)resize(change)
     }
   }
   function loop(t){
     if(!valid)return
-    if(t-spent>=(mode==='home'?32:15.9)){
-      const rate=mode==='home'?1000/30:1000/60
+    // rAF timestamps jitter, so accept a frame slightly early instead of
+    // skipping it and showing the previous one twice.
+    const rate=mode==='home'?1000/30:settings.smooth==='max'?0:1000/60
+    if(t-spent>=rate-1.5){
       spent=Math.max(t-rate*.3,Math.min(t,spent+rate))
       frame(t)
     }
     requestAnimationFrame(loop)
   }
 
-  applyTheme();applyLang();updateSettings();resize(1);paint(1/60);state();post('ready')
+  garage.wallet();applyTheme();applyLang();updateSettings();resize(1);paint(1/60);state();post('ready')
   if(!qa)requestAnimationFrame(loop)
-  return {frame,park,seat,ignite,drive,act,mode:()=>mode,score:()=>score,dist:()=>dist,stop:()=>{valid=false}}
+  return {frame,goHome,park,seat,ignite,drive,act,mode:()=>mode,score:()=>score,dist:()=>dist,stop:()=>{valid=false}}
 }

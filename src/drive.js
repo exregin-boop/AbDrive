@@ -24,6 +24,8 @@ export function player(){
     streak:0,cooldown:0,hits:0,peak:0,abs:0,record:0,shoulder:0}
 }
 const gearLimit=[0,86,125,166,207,251,301,367] // at 9250 rpm
+// Stock Mustang. The garage replaces these multipliers, see cars.js.
+const stock={power:1,top:1,grip:1,brake:1,nitro:1,turn:1,mass:1}
 const tractiveScale=[0,1100,1180,1240,1310,1530,1610,1360]
 function impact(p,force){
   if(p.cooldown<=0){
@@ -49,8 +51,9 @@ export function rackAngle(p){
 function steer(p,keys,oldV,tyre,h){
   // Digital input builds more slowly at speed. On reversal the spring return
   // adds to the driver's rate only until the rack passes through centre.
+  const tune=p.tune||stock
   const v=p.speed,command=clamp(keys.steer,-1,1),speedBlend=clamp(oldV/38)
-  const press=4.6-1.8*speedBlend,release=6.5-1.5*speedBlend
+  const press=(4.6-1.8*speedBlend)*tune.turn,release=6.5-1.5*speedBlend
   const rate=keys.analog?9:command===0?release:command*p.steerInput<0?press+release:press
   const delta=command-p.steerInput
   const u=p.steerInput=Math.abs(delta)<=rate*h?command:p.steerInput+Math.sign(delta)*rate*h
@@ -64,7 +67,7 @@ function steer(p,keys,oldV,tyre,h){
 
   const assist=clamp((v-8)/12)*(1-p.hand)
   const targetRate=u*Math.min(v*Math.tan(lock)/wheelbase,2.3*gravity/v)
-  const yawAccel=assist*clamp(7*(targetRate-p.yawV),-6,6)
+  const yawAccel=assist*clamp(7*tune.turn*(targetRate-p.yawV),-6,6)
   const speedAlong=Math.sqrt(Math.max(0,v*v-p.vx*p.vx))
   const sideSpeed=p.vx*Math.cos(p.yaw)-speedAlong*Math.sin(p.yaw)
   const sideCorrection=assist*clamp(-4.5*sideSpeed,-1.3*gravity,1.3*gravity)
@@ -73,7 +76,7 @@ function steer(p,keys,oldV,tyre,h){
   // lets the wheels turn farther without saturating a small steering input.
   const grip=tyre*(1-.66*p.hand)*Math.sqrt(1-.75*clamp((v-oldV)/h/tyre,-1,1)**2)
   const bend=clamp(v*v*curve(p.s),-grip,grip)
-  const demand=u*Math.min(v*v*Math.tan(cap)/wheelbase,1.36*gravity)
+  const demand=u*Math.min(v*v*Math.tan(cap)/wheelbase,1.36*gravity*tune.grip)
   const damping=(1.58+4.35*(1-Math.abs(u))**3)*(1-.77*p.hand)
   const request=demand+sideCorrection-damping*p.vx
   const lat=clamp(bend+request,-grip,grip)
@@ -90,7 +93,7 @@ function steer(p,keys,oldV,tyre,h){
   p.yaw+=h*p.yawV
 }
 export function step(p,keys,traffic,density,h=STEP){
-  const oldS=p.s, oldV=p.speed
+  const oldS=p.s, oldV=p.speed, tune=p.tune||stock, limit=gear=>gearLimit[gear]*tune.top
   const oldGear=p.gear, lifted=p.throttle>.75&&keys.throttle<.15&&p.rpm>4800
   p.time+=h;p.cooldown-=h;p.impact*=Math.exp(-7*h);p.joint*=Math.exp(-21*h)
   p.brake=follow(p.brake,keys.brake,keys.brake>0?19:13,h)
@@ -101,11 +104,11 @@ export function step(p,keys,traffic,density,h=STEP){
   p.boost=follow(p.boost,Number(p.nitroActive),6,h)
   const kmh=oldV*3.6
   p.shift=Math.max(0,p.shift-h)
-  const revs=kmh/gearLimit[p.gear]
+  const revs=kmh/limit(p.gear)
   if(!p.shift){
     if(p.gear<7 && revs>.73+.242*p.throttle && p.throttle>.08){
       p.gear++;p.shift=.103
-    }else if(p.gear>1 && kmh/gearLimit[p.gear-1]<.59+p.throttle*.285+p.brake*.13){
+    }else if(p.gear>1 && kmh/limit(p.gear-1)<.59+p.throttle*.285+p.brake*.13){
       p.gear--;p.shift=.128
     }
   }
@@ -117,15 +120,15 @@ export function step(p,keys,traffic,density,h=STEP){
       p.exhaustPower=up?clamp((p.rpm-2500)/4500,.2,1):down?.5:.45
     }
   }
-  p.rpm=follow(p.rpm,clamp(Math.max(940+2250*p.throttle,kmh*9250/gearLimit[p.gear]),940,9350),p.shift?20:32,h)
+  p.rpm=follow(p.rpm,clamp(Math.max(940+2250*p.throttle,kmh*9250/limit(p.gear)),940,9350),p.shift?20:32,h)
   const band=p.rpm/9250
   const torque=.73+.32*Math.sin(Math.PI*clamp((band-.22)*1.03))
-  const drive=torque*tractiveScale[p.gear]/gearLimit[p.gear]*p.throttle*(p.shift>.045?.13:1)*(p.rpm>9270?.05:1)
-  const drag=.145+.000345*oldV*oldV+.8*band*(1-p.throttle)
+  const drive=torque*tractiveScale[p.gear]/gearLimit[p.gear]*tune.power*p.throttle*(p.shift>.045?.13:1)*(p.rpm>9270?.05:1)
+  const drag=.145+.000345*tune.power/tune.top**2*oldV*oldV+.8*band*(1-p.throttle)
   const rain=(p.rain||0)*(p.biome==='tunnel'?.25:1)
-  const tyre=(12.4+.00049*oldV*oldV)*(1-.18*rain)
-  const brakeForce=tyre*clamp(p.brake*1.075+p.hand*.55)
-  const newV=clamp(oldV+(Math.min(tyre+3*p.boost,drive+5.9*p.boost*p.throttle)-drag-brakeForce)*h,0,102)
+  const tyre=(12.4+.00049*oldV*oldV)*tune.grip*(1-.18*rain)
+  const brakeForce=tyre*tune.brake/tune.grip*clamp(p.brake*1.075+p.hand*.55)
+  const newV=clamp(oldV+(Math.min(tyre+3*p.boost,drive+5.9*tune.nitro*p.boost*p.throttle)-drag-brakeForce)*h,0,102*tune.top)
   p.accel=follow(p.accel,(newV-oldV)/h,17,h)
   p.speed=newV
   p.abs=clamp((p.brake-.89)*10)*clamp((p.speed-5)/6)
@@ -148,7 +151,7 @@ export function step(p,keys,traffic,density,h=STEP){
       // sound, jolt and hit counter are on cooldown.
       touching=true
       p.clean=0;p.streak=0
-      p.speed=clamp(collision.speed,0,102)
+      p.speed=clamp(collision.speed,0,102*tune.top)
       p.vx=clamp(collision.vx,-8,8)
       p.x=collision.x??p.x
       p.s=collision.s??p.s
