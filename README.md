@@ -30,10 +30,11 @@ npm start
 
 ## Заглушки
 
-В репозитории не было модели Mustang, текстур дороги и деревьев и раскраски «Жигулей».
+В репозитории не было картинок для модели Mustang, текстур дороги и деревьев и раскраски «Жигулей».
+Сама модель Mustang настоящая: она лежала в корне и теперь перенесена в `assets/mustang/`.
 Вместо них лежат простые замены с теми же именами. Чтобы вернуть оригиналы, загрузи их поверх:
 
-- `assets/mustang/`: `model.json`, `model.bin` и файлы `*.png`
+- `assets/mustang/`: `0.png`, `2.png`, `4.png`, `5.png`, `6.png`, `7.png`, `9.png`, `12.png`, `15.png`, `18.png`, `19.png`, `25.png`, `28.png`, `29.png`, `33.png`
 - `assets/world/`: `asphalt.jpg`, `asphalt-n.png`, `concrete.jpg`, `wet-puddles-roughness.jpg`, `wet-puddles-normal.jpg`, `canopy.png`, `tree-impostors.webp`, `grass.webp`
 - `assets/traffic/`: `zhiguli-gray.png`, `zhiguli-blue.png`, `zhiguli-green.png`, `zhiguli-red.jpg`
 
